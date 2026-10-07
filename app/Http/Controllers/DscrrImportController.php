@@ -56,11 +56,20 @@ class DscrrImportController extends Controller
 
         $is_dscrr_exists = $check_uploaded_branch->count() > 0;
 
+        // if ($is_dscrr_exists) {
+        //     UploadedBranch1::where([
+        //         'transaction_date' => $transaction_date,
+        //         'branch' => $get_branch->branch_name
+        //     ])->delete();
+        // }
+
         if ($is_dscrr_exists) {
             UploadedBranch1::where([
                 'transaction_date' => $transaction_date,
                 'branch' => $get_branch->branch_name
-            ])->delete();
+            ])->update([
+                'status' => '0'
+            ]);
         }
         UploadedBranch1::create([
             'transaction_date' =>  $transaction_date,
@@ -492,7 +501,7 @@ class DscrrImportController extends Controller
                 ->where('status', 1)
                 ->update([
                     'status' => 0
-                ]);             
+                ]);
         }
 
 

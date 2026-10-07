@@ -155,6 +155,7 @@ class DsccrController extends Controller
             'transaction_date',
             [$rangeStart, $rangeEnd]
         )
+            ->where('status', '1')
             ->get([
                 'transaction_date',
                 'branch'

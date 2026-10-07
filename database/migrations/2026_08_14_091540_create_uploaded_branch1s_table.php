@@ -16,6 +16,7 @@ return new class extends Migration
             $table->date('transcation_date')->nullable();
             $table->string('branch')->nullable();
             $table->string('uploaded_by')->nullable();
+            $table->string('status')->default('1');
             $table->timestamps();
         });
     }
