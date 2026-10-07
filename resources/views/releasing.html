@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Releasing Process</title>
+        <link
+            href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+            rel="stylesheet"
+        />
+        <link
+            rel="stylesheet"
+            href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
+        />
+        <style>
+            :root {
+                --ink: #1c2430;
+                --ink-soft: #5b6675;
+                --line: #e4e8ee;
+                --bg: #f4f6f9;
+                --panel: #ffffff;
+                --accent: #2a5bd7;
+                --accent-soft: #eaf0fd;
+                --ok: #1c8a52;
+                --ok-soft: #e6f6ee;
+                --warn: #b3690a;
+                --warn-soft: #fdf1e2;
+                --box-a: #2a5bd7;
+                --box-b: #7a3ec9;
+                --box-c: #1c8a52;
+                --box-d: #b3690a;
+                --radius: 10px;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                background: var(--bg);
+                color: var(--ink);
+                font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+                font-size: 14px;
+            }
+            .sidebar {
+                width: 220px;
+                background: #181f2b;
+                min-height: 100vh;
+                position: fixed;
+                top: 0;
+                left: 0;
+                bottom: 0;
+                padding: 20px 0;
+                z-index: 40;
+            }
+            .sidebar .brand {
+                color: #fff;
+                font-weight: 700;
+                font-size: 17px;
+                padding: 0 20px 20px;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+                margin-bottom: 12px;
+                letter-spacing: 0.02em;
+            }
+            .sidebar .brand span {
+                color: #6c8cf5;
+            }
+            .sidebar-nav a {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                padding: 10px 20px;
+                color: #aab3c5;
+                text-decoration: none;
+                font-size: 13.5px;
+                border-left: 3px solid transparent;
+            }
+            .sidebar-nav a i {
+                font-size: 16px;
+                width: 18px;
+            }
+            .sidebar-nav a.active {
+                color: #fff;
+                background: rgba(108, 140, 245, 0.12);
+                border-left-color: #6c8cf5;
+            }
+            .sidebar-nav a:hover {
+                color: #fff;
+            }
+            .main {
+                margin-left: 220px;
+            }
+            .topbar {
+                background: var(--panel);
+                border-bottom: 1px solid var(--line);
+                padding: 14px 28px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                position: sticky;
+                top: 0;
+                z-index: 30;
+            }
+            .topbar .crumb {
+                font-size: 12.5px;
+                color: var(--ink-soft);
+            }
+            .topbar .crumb b {
+                color: var(--ink);
+            }
+            .content {
+                padding: 24px 28px 60px;
+            }
+            h1.page-title {
+                font-size: 20px;
+                font-weight: 700;
+                margin: 0;
+            }
+
+            .panel {
+                background: var(--panel);
+                border: 1px solid var(--line);
+                border-radius: var(--radius);
+                padding: 20px 22px;
+                margin-bottom: 20px;
+            }
+            .panel-head {
+                display: flex;
+                align-items: center;
+                justify-content: between;
+                justify-content: space-between;
+                margin-bottom: 16px;
+            }
+            .panel-head h2 {
+                font-size: 14.5px;
+                font-weight: 700;
+                margin: 0;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                text-transform: uppercase;
+                letter-spacing: 0.03em;
+                color: var(--ink);
+            }
+            .panel-head h2 i {
+                color: var(--accent);
+                font-size: 16px;
+            }
+
+            .badge-status {
+                font-size: 11.5px;
+                font-weight: 700;
+                padding: 5px 10px;
+                border-radius: 20px;
+                letter-spacing: 0.03em;
+                text-transform: uppercase;
+            }
+            .badge-ready {
+                background: var(--ok-soft);
+                color: var(--ok);
+            }
+            .badge-released {
+                background: var(--accent-soft);
+                color: var(--accent);
+            }
+            .badge-pending {
+                background: var(--warn-soft);
+                color: var(--warn);
+            }
+
+            .rs-grid {
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                gap: 16px 24px;
+            }
+            .rs-field .label {
+                font-size: 11px;
+                color: var(--ink-soft);
+                text-transform: uppercase;
+                letter-spacing: 0.04em;
+                margin-bottom: 3px;
+            }
+            .rs-field .value {
+                font-size: 14px;
+                font-weight: 600;
+                color: var(--ink);
+            }
+
+            table.data-table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 13px;
+            }
+            table.data-table thead th {
+                text-align: left;
+                font-size: 11px;
+                text-transform: uppercase;
+                letter-spacing: 0.03em;
+                color: var(--ink-soft);
+                border-bottom: 1px solid var(--line);
+                padding: 10px 12px;
+                background: #fafbfc;
+            }
+            table.data-table tbody td {
+                padding: 11px 12px;
+                border-bottom: 1px solid var(--line);
+                vertical-align: middle;
+            }
+            table.data-table tbody tr:last-child td {
+                border-bottom: none;
+            }
+            table.data-table tbody tr:hover {
+                background: #fafbfd;
+            }
+            .model-code {
+                font-family: "SFMono-Regular", Consolas, monospace;
+                font-size: 12.5px;
+                color: var(--ink-soft);
+            }
+
+            .stat-strip {
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                gap: 14px;
+                margin-bottom: 18px;
+            }
+            .stat-card {
+                border: 1px solid var(--line);
+                border-radius: var(--radius);
+                padding: 14px 16px;
+                background: #fafbfd;
+            }
+            .stat-card .num {
+                font-size: 22px;
+                font-weight: 700;
+                line-height: 1;
+            }
+            .stat-card .lbl {
+                font-size: 11.5px;
+                color: var(--ink-soft);
+                text-transform: uppercase;
+                letter-spacing: 0.03em;
+                margin-top: 6px;
+            }
+            .stat-card.warn .num {
+                color: var(--warn);
+            }
+            .stat-card.ok .num {
+                color: var(--ok);
+            }
+
+            .btn-accent {
+                background: var(--accent);
+                border-color: var(--accent);
+                color: #fff;
+                font-weight: 600;
+                font-size: 13.5px;
+            }
+            .btn-accent:hover {
+                background: #1f49b8;
+                border-color: #1f49b8;
+                color: #fff;
+            }
+            .btn-outline-accent {
+                border: 1px solid var(--accent);
+                color: var(--accent);
+                font-weight: 600;
+                font-size: 13.5px;
+                background: #fff;
+            }
+            .btn-outline-accent:hover {
+                background: var(--accent-soft);
+                color: var(--accent);
+            }
+
+            .box-card {
+                border: 1px solid var(--line);
+                border-radius: var(--radius);
+                margin-bottom: 16px;
+                overflow: hidden;
+                transition: box-shadow 0.15s;
+            }
+            .box-card.highlight {
+                box-shadow: 0 0 0 3px rgba(42, 91, 215, 0.35);
+            }
+            .box-head {
+                padding: 14px 18px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                border-bottom: 1px solid var(--line);
+            }
+            .box-tag {
+                width: 38px;
+                height: 38px;
+                border-radius: 9px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: #fff;
+                font-weight: 700;
+                font-size: 13px;
+                flex-shrink: 0;
+            }
+            .box-title-wrap {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+            }
+            .box-title {
+                font-size: 15px;
+                font-weight: 700;
+                margin: 0;
+            }
+            .box-sub {
+                font-size: 12px;
+                color: var(--ink-soft);
+            }
+            .box-meta {
+                display: flex;
+                gap: 22px;
+                font-size: 12.5px;
+                color: var(--ink-soft);
+            }
+            .box-meta b {
+                color: var(--ink);
+                font-weight: 600;
+            }
+            .box-body {
+                padding: 14px 18px;
+            }
+            .box-actions {
+                display: flex;
+                gap: 8px;
+            }
+            .icon-btn {
+                width: 30px;
+                height: 30px;
+                border-radius: 7px;
+                border: 1px solid var(--line);
+                background: #fff;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: var(--ink-soft);
+                font-size: 13.5px;
+            }
+            .icon-btn:hover {
+                background: #f5f6f8;
+                color: var(--ink);
+            }
+            .icon-btn.danger:hover {
+                background: #fdeceb;
+                color: #c9372c;
+                border-color: #f3c9c5;
+            }
+
+            .serial-chip {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                background: #f1f3f7;
+                border: 1px solid var(--line);
+                font-family: "SFMono-Regular", Consolas, monospace;
+                font-size: 11.5px;
+                padding: 3px 8px;
+                border-radius: 6px;
+                margin: 2px 3px 2px 0;
+            }
+            .serial-chip.match {
+                background: #fff3cd;
+                border-color: #ffe08a;
+                font-weight: 700;
+            }
+
+            .mini-table {
+                width: 100%;
+                font-size: 12.5px;
+            }
+            .mini-table th {
+                text-align: left;
+                color: var(--ink-soft);
+                font-weight: 600;
+                text-transform: uppercase;
+                font-size: 10.5px;
+                letter-spacing: 0.03em;
+                padding: 6px 8px;
+                border-bottom: 1px solid var(--line);
+            }
+            .mini-table td {
+                padding: 8px 8px;
+                border-bottom: 1px solid #eef0f4;
+                vertical-align: middle;
+            }
+            .mini-table tr:last-child td {
+                border-bottom: none;
+            }
+
+            .progress-track {
+                display: flex;
+                gap: 0;
+                margin-bottom: 6px;
+            }
+            .progress-step {
+                flex: 1;
+                text-align: center;
+                padding: 14px 10px;
+                position: relative;
+                font-size: 12.5px;
+                font-weight: 600;
+                color: var(--ink-soft);
+            }
+            .progress-step:not(:last-child)::after {
+                content: "";
+                position: absolute;
+                top: 19px;
+                right: -50%;
+                width: 100%;
+                height: 2px;
+                background: var(--line);
+                z-index: 0;
+            }
+            .progress-step.done:not(:last-child)::after {
+                background: var(--ok);
+            }
+            .progress-step .circle {
+                width: 26px;
+                height: 26px;
+                border-radius: 50%;
+                border: 2px solid var(--line);
+                background: #fff;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                margin: 0 auto 8px;
+                position: relative;
+                z-index: 1;
+                font-size: 13px;
+            }
+            .progress-step.done .circle {
+                background: var(--ok);
+                border-color: var(--ok);
+                color: #fff;
+            }
+            .progress-step.done {
+                color: var(--ink);
+            }
+            .progress-step.pending .circle {
+                color: var(--ink-soft);
+            }
+
+            .search-wrap {
+                position: relative;
+                max-width: 340px;
+            }
+            .search-wrap i {
+                position: absolute;
+                left: 12px;
+                top: 50%;
+                transform: translateY(-50%);
+                color: var(--ink-soft);
+                font-size: 14px;
+            }
+            .search-wrap input {
+                padding-left: 34px;
+            }
+
+            .summary-row {
+                display: flex;
+                justify-content: space-between;
+                padding: 9px 0;
+                border-bottom: 1px solid var(--line);
+                font-size: 13.5px;
+            }
+            .summary-row:last-of-type {
+                border-bottom: none;
+            }
+            .summary-row .k {
+                color: var(--ink-soft);
+            }
+            .summary-row .v {
+                font-weight: 700;
+            }
+
+            .form-label {
+                font-size: 12.5px;
+                font-weight: 600;
+                color: var(--ink-soft);
+            }
+            .modal-content {
+                border-radius: var(--radius);
+                border: none;
+            }
+            .modal-header {
+                border-bottom: 1px solid var(--line);
+            }
+            .modal-footer {
+                border-top: 1px solid var(--line);
+            }
+        </style>
+    </head>
+    <body>
+        <div class="sidebar">
+            <div class="brand">WARE<span>HUB</span></div>
+            <nav class="sidebar-nav">
+                <a href="#"><i class="bi bi-grid-1x2"></i> Dashboard</a>
+                <a href="#"
+                    ><i class="bi bi-file-earmark-text"></i> Requisition
+                    Slips</a
+                >
+                <a href="#"><i class="bi bi-box-seam"></i> Picking Process</a>
+                <a href="#" class="active"
+                    ><i class="bi bi-truck"></i> Releasing Process</a
+                >
+                <a href="#"><i class="bi bi-archive"></i> Inventory</a>
+                <a href="#"><i class="bi bi-people"></i> Customers</a>
+                <a href="#"><i class="bi bi-bar-chart"></i> Reports</a>
+                <a href="#"><i class="bi bi-gear"></i> Settings</a>
+            </nav>
+        </div>
+
+        <div class="main">
+            <div class="topbar">
+                <div>
+                    <div class="crumb">
+                        Warehouse Operations / Picking /
+                        <b>Releasing Process</b>
+                    </div>
+                    <h1 class="page-title">Releasing Process</h1>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <div class="search-wrap">
+                        <i class="bi bi-search"></i>
+                        <input
+                            type="text"
+                            id="serialSearch"
+                            class="form-control form-control-sm"
+                            placeholder="Search serial number or model..."
+                        />
+                    </div>
+                </div>
+            </div>
+
+            <div class="content">
+                <!-- RS Info -->
+                <div class="panel">
+                    <div class="panel-head">
+                        <h2>
+                            <i class="bi bi-file-earmark-text"></i> Requisition
+                            slip information
+                        </h2>
+                        <span
+                            class="badge-status badge-ready"
+                            id="rsStatusBadge"
+                            >Ready for release</span
+                        >
+                    </div>
+                    <div class="rs-grid">
+                        <div class="rs-field">
+                            <div class="label">RS No.</div>
+                            <div class="value">RS-2026-00125</div>
+                        </div>
+                        <div class="rs-field">
+                            <div class="label">RS Type</div>
+                            <div class="value">Regular</div>
+                        </div>
+                        <div class="rs-field">
+                            <div class="label">Branch</div>
+                            <div class="value">Manila Branch</div>
+                        </div>
+                        <div class="rs-field">
+                            <div class="label">Customer</div>
+                            <div class="value">ABC Corporation</div>
+                        </div>
+                        <div class="rs-field">
+                            <div class="label">Requested by</div>
+                            <div class="value">Juan Dela Cruz</div>
+                        </div>
+                        <div class="rs-field">
+                            <div class="label">Approved by</div>
+                            <div class="value">Management</div>
+                        </div>
+                        <div class="rs-field">
+                            <div class="label">Approval date</div>
+                            <div class="value">August 18, 2026</div>
+                        </div>
+                        <div class="rs-field">
+                            <div class="label">Transaction date</div>
+                            <div class="value">August 18, 2026</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Picked Items -->
+                <div class="panel">
+                    <div class="panel-head">
+                        <h2>
+                            <i class="bi bi-clipboard-check"></i> Picked items
+                        </h2>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Model code</th>
+                                <th>Model name</th>
+                                <th>Free guide</th>
+                                <th>Requested qty</th>
+                                <th>Final qty</th>
+                                <th>Serial numbers</th>
+                                <th>Release status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pickedItemsBody"></tbody>
+                    </table>
+                </div>
+
+                <!-- Box Allocation -->
+                <div class="panel">
+                    <div class="panel-head">
+                        <h2><i class="bi bi-box"></i> Box allocation</h2>
+                        <button
+                            class="btn btn-accent btn-sm"
+                            data-bs-toggle="modal"
+                            data-bs-target="#addBoxModal"
+                        >
+                            <i class="bi bi-plus-lg me-1"></i>Add box
+                        </button>
+                    </div>
+
+                    <div class="stat-strip">
+                        <div class="stat-card">
+                            <div class="num" id="statTotalItems">6</div>
+                            <div class="lbl">Total items</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="num" id="statTotalBoxes">3</div>
+                            <div class="lbl">Total boxes</div>
+                        </div>
+                        <div class="stat-card ok">
+                            <div class="num" id="statAllocated">6</div>
+                            <div class="lbl">Items allocated</div>
+                        </div>
+                        <div class="stat-card" id="statRemainingCard">
+                            <div class="num" id="statRemaining">0</div>
+                            <div class="lbl">Items remaining</div>
+                        </div>
+                    </div>
+
+                    <div id="boxContainer"></div>
+                </div>
+
+                <!-- Progress -->
+                <div class="panel">
+                    <div class="panel-head">
+                        <h2><i class="bi bi-flag"></i> Release preparation</h2>
+                    </div>
+                    <div class="progress-track" id="progressTrack"></div>
+                </div>
+
+                <!-- Release Summary -->
+                <div class="panel">
+                    <div class="panel-head">
+                        <h2><i class="bi bi-receipt"></i> Release summary</h2>
+                        <span
+                            class="badge-status badge-ready"
+                            id="summaryStatusBadge"
+                            >Ready</span
+                        >
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="summary-row">
+                                <span class="k">Total picked items</span
+                                ><span class="v" id="sumPicked">6</span>
+                            </div>
+                            <div class="summary-row">
+                                <span class="k">Total allocated items</span
+                                ><span class="v" id="sumAllocated">6</span>
+                            </div>
+                            <div class="summary-row">
+                                <span class="k">Total boxes</span
+                                ><span class="v" id="sumBoxes">3</span>
+                            </div>
+                            <div class="summary-row">
+                                <span class="k">Unallocated items</span
+                                ><span class="v" id="sumUnallocated">0</span>
+                            </div>
+                        </div>
+                        <div
+                            class="col-md-6 d-flex flex-column justify-content-center align-items-end gap-2"
+                        >
+                            <div class="d-flex gap-2">
+                                <button
+                                    class="btn btn-outline-accent"
+                                    id="btnSaveDraft"
+                                >
+                                    <i class="bi bi-save me-1"></i>Save draft
+                                </button>
+                                <button
+                                    class="btn btn-accent"
+                                    id="btnCompleteRelease"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#confirmReleaseModal"
+                                >
+                                    <i class="bi bi-check2-circle me-1"></i
+                                    >Complete release
+                                </button>
+                            </div>
+                            <div
+                                class="text-danger small"
+                                id="unallocatedWarning"
+                                style="display: none"
+                            >
+                                <i class="bi bi-exclamation-triangle me-1"></i
+                                >Resolve unallocated items before completing
+                                release.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Serials modal -->
+        <div class="modal fade" id="serialsModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="serialsModalTitle">
+                            Serial numbers
+                        </h5>
+                        <button
+                            class="btn-close"
+                            data-bs-dismiss="modal"
+                        ></button>
+                    </div>
+                    <div class="modal-body" id="serialsModalBody"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add Box modal -->
+        <div class="modal fade" id="addBoxModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Add box</h5>
+                        <button
+                            class="btn-close"
+                            data-bs-dismiss="modal"
+                        ></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">Box type</label>
+                            <select class="form-select" id="newBoxType">
+                                <option>Small</option>
+                                <option selected>Medium</option>
+                                <option>Large</option>
+                                <option>Custom</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Weight (kg)</label>
+                            <input
+                                type="number"
+                                step="0.1"
+                                class="form-control"
+                                id="newBoxWeight"
+                                placeholder="e.g. 5.0"
+                            />
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button
+                            class="btn btn-outline-secondary"
+                            data-bs-dismiss="modal"
+                        >
+                            Cancel
+                        </button>
+                        <button class="btn btn-accent" id="confirmAddBox">
+                            Add box
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add Item To Box modal -->
+        <div class="modal fade" id="addItemModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="addItemModalTitle">
+                            Add item to box
+                        </h5>
+                        <button
+                            class="btn-close"
+                            data-bs-dismiss="modal"
+                        ></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">Item</label>
+                            <select
+                                class="form-select"
+                                id="addItemModel"
+                            ></select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Serial number</label>
+                            <select
+                                class="form-select"
+                                id="addItemSerial"
+                            ></select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Quantity</label>
+                            <input
+                                type="number"
+                                class="form-control"
+                                id="addItemQty"
+                                value="1"
+                                min="1"
+                                max="1"
+                            />
+                            <div class="form-text">
+                                Locked to 1 since each serial number represents
+                                a single unit.
+                            </div>
+                        </div>
+                        <div
+                            class="text-danger small"
+                            id="addItemError"
+                            style="display: none"
+                        ></div>
+                    </div>
+                    <div class="modal-footer">
+                        <button
+                            class="btn btn-outline-secondary"
+                            data-bs-dismiss="modal"
+                        >
+                            Cancel
+                        </button>
+                        <button class="btn btn-accent" id="confirmAddItem">
+                            Add item
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Confirm release modal -->
+        <div class="modal fade" id="confirmReleaseModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Confirm release</h5>
+                        <button
+                            class="btn-close"
+                            data-bs-dismiss="modal"
+                        ></button>
+                    </div>
+                    <div class="modal-body">
+                        <p>
+                            You're about to mark <b>RS-2026-00125</b> as
+                            <b>RELEASED</b>. All allocated boxes and serial
+                            numbers will be locked. This cannot be undone here.
+                        </p>
+                    </div>
+                    <div class="modal-footer">
+                        <button
+                            class="btn btn-outline-secondary"
+                            data-bs-dismiss="modal"
+                        >
+                            Cancel
+                        </button>
+                        <button class="btn btn-accent" id="confirmReleaseBtn">
+                            Yes, complete release
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+        <script>
+            // ---------- Mock data ----------
+            const items = [
+                {
+                    code: "CAM-001",
+                    name: "Canon EOS R6 Mark II",
+                    guide: "Battery + Charger",
+                    reqQty: 3,
+                    finalQty: 3,
+                    serials: ["SN10001", "SN10002", "SN10003"],
+                },
+                {
+                    code: "CAM-002",
+                    name: "Sony A7 IV",
+                    guide: "Body Only",
+                    reqQty: 2,
+                    finalQty: 2,
+                    serials: ["SN20001", "SN20002"],
+                },
+                {
+                    code: "LNS-001",
+                    name: "Canon RF 24-70mm",
+                    guide: "Lens",
+                    reqQty: 1,
+                    finalQty: 1,
+                    serials: ["SN30001"],
+                },
+            ];
+
+            const boxColors = [
+                "var(--box-a)",
+                "var(--box-b)",
+                "var(--box-c)",
+                "var(--box-d)",
+            ];
+
+            let boxes = [
+                {
+                    id: 1,
+                    no: "BOX-001",
+                    type: "Medium",
+                    weight: 8.5,
+                    entries: [
+                        {
+                            code: "CAM-001",
+                            name: "Canon EOS R6 Mark II",
+                            serial: "SN10001",
+                        },
+                        {
+                            code: "CAM-001",
+                            name: "Canon EOS R6 Mark II",
+                            serial: "SN10002",
+                        },
+                        {
+                            code: "CAM-002",
+                            name: "Sony A7 IV",
+                            serial: "SN20001",
+                        },
+                    ],
+                },
+                {
+                    id: 2,
+                    no: "BOX-002",
+                    type: "Medium",
+                    weight: 5.2,
+                    entries: [
+                        {
+                            code: "CAM-001",
+                            name: "Canon EOS R6 Mark II",
+                            serial: "SN10003",
+                        },
+                        {
+                            code: "CAM-002",
+                            name: "Sony A7 IV",
+                            serial: "SN20002",
+                        },
+                    ],
+                },
+                {
+                    id: 3,
+                    no: "BOX-003",
+                    type: "Small",
+                    weight: 2.1,
+                    entries: [
+                        {
+                            code: "LNS-001",
+                            name: "Canon RF 24-70mm",
+                            serial: "SN30001",
+                        },
+                    ],
+                },
+            ];
+
+            let nextBoxId = 4;
+            let released = false;
+            let activeAddItemBoxId = null;
+
+            // ---------- Helpers ----------
+            function allSerials() {
+                return items.flatMap((it) =>
+                    it.serials.map((s) => ({
+                        code: it.code,
+                        name: it.name,
+                        serial: s,
+                    }))
+                );
+            }
+            function allocatedSerials() {
+                return boxes.flatMap((b) => b.entries.map((e) => e.serial));
+            }
+            function isSerialAllocated(serial) {
+                return allocatedSerials().includes(serial);
+            }
+            function totalItemsCount() {
+                return items.reduce((sum, it) => sum + it.serials.length, 0);
+            }
+
+            // ---------- Render: Picked Items ----------
+            function renderPickedItems() {
+                const body = document.getElementById("pickedItemsBody");
+                body.innerHTML = "";
+                items.forEach((it, idx) => {
+                    const allocatedCount =
+                        it.serials.filter(isSerialAllocated).length;
+                    const statusBadge =
+                        allocatedCount === it.serials.length
+                            ? '<span class="badge-status badge-ready">Ready</span>'
+                            : '<span class="badge-status badge-pending">Partial</span>';
+                    const tr = document.createElement("tr");
+                    tr.innerHTML = `
+      <td>${idx + 1}</td>
+      <td class="model-code">${it.code}</td>
+      <td>${it.name}</td>
+      <td>${it.guide}</td>
+      <td>${it.reqQty}</td>
+      <td>${it.finalQty}</td>
+      <td><button class="btn btn-sm btn-outline-accent" data-view-serials="${
+          it.code
+      }">
+            <i class="bi bi-upc-scan me-1"></i>View serials</button></td>
+      <td>${statusBadge}</td>
+    `;
+                    body.appendChild(tr);
+                });
+                body.querySelectorAll("[data-view-serials]").forEach((btn) => {
+                    btn.addEventListener("click", () =>
+                        openSerialsModal(btn.dataset.viewSerials)
+                    );
+                });
+            }
+
+            function openSerialsModal(code) {
+                const it = items.find((i) => i.code === code);
+                document.getElementById(
+                    "serialsModalTitle"
+                ).textContent = `${it.name} — serial numbers`;
+                const body = document.getElementById("serialsModalBody");
+                body.innerHTML = it.serials
+                .map((s) => {
+                    const boxWith = boxes.find((b) =>
+                        b.entries.some((e) => e.serial === s)
+                    );
+                    const chip = boxWith
+                        ? `<span class="badge-status badge-ready ms-2">${boxWith.no}</span>`
+                        : `<span class="badge-status badge-pending ms-2">Unassigned</span>`;
+                    return `<div class="d-flex align-items-center justify-content-between border-bottom py-2">
+              <span class="model-code">${s}</span>${chip}
+            </div>`;
+                })
+                .join("");
+                new bootstrap.Modal(
+                    document.getElementById("serialsModal")
+                ).show();
+            }
+
+            // ---------- Render: Boxes ----------
+            function renderBoxes(highlightSerial) {
+                const container = document.getElementById("boxContainer");
+                container.innerHTML = "";
+                boxes.forEach((box, idx) => {
+                    const color = boxColors[idx % boxColors.length];
+                    const totalQty = box.entries.length;
+                    const hasMatch =
+                        highlightSerial &&
+                        box.entries.some(
+                            (e) =>
+                                e.serial
+                                .toLowerCase()
+                                .includes(highlightSerial) ||
+                                e.name
+                                .toLowerCase()
+                                .includes(highlightSerial) ||
+                                e.code.toLowerCase().includes(highlightSerial)
+                        );
+
+                    const card = document.createElement("div");
+                    card.className =
+                        "box-card" + (hasMatch ? " highlight" : "");
+                    card.innerHTML = `
+      <div class="box-head">
+        <div class="box-title-wrap">
+          <div class="box-tag" style="background:${color}">${idx + 1}</div>
+          <div>
+            <p class="box-title">${
+                box.no
+            } <span class="text-muted fw-normal" style="font-size:12.5px;">— ${
+                        box.type
+                    }</span></p>
+            <div class="box-sub">Box ID: ${box.no}</div>
+          </div>
+        </div>
+        <div class="d-flex align-items-center gap-3">
+          <div class="box-meta">
+            <div>Total items <b>${totalQty}</b></div>
+            <div>Weight <b>${box.weight.toFixed(1)} kg</b></div>
+          </div>
+          <div class="box-actions">
+            <button class="icon-btn" data-edit-box="${
+                box.id
+            }" title="Edit"><i class="bi bi-pencil"></i></button>
+            <button class="icon-btn danger" data-delete-box="${
+                box.id
+            }" title="Delete"><i class="bi bi-trash"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="box-body">
+        <table class="mini-table">
+          <thead>
+            <tr><th>Model code</th><th>Model name</th><th>Serial number</th><th>Qty</th><th></th></tr>
+          </thead>
+          <tbody>
+            ${
+                box.entries
+                .map((e) => {
+                    const isMatch =
+                        highlightSerial &&
+                        e.serial.toLowerCase().includes(highlightSerial);
+                    return `<tr>
+                <td class="model-code">${e.code}</td>
+                <td>${e.name}</td>
+                <td><span class="serial-chip ${isMatch ? "match" : ""}">${
+                        e.serial
+                    }</span></td>
+                <td>1</td>
+                <td><button class="icon-btn danger" data-remove-entry="${
+                    box.id
+                }|${
+                        e.serial
+                    }" title="Remove"><i class="bi bi-x-lg"></i></button></td>
+              </tr>`;
+                })
+                .join("") ||
+                `<tr><td colspan="5" class="text-muted text-center py-2">No items in this box yet.</td></tr>`
+            }
+          </tbody>
+        </table>
+        <button class="btn btn-sm btn-outline-accent mt-2" data-add-item-box="${
+            box.id
+        }">
+          <i class="bi bi-plus-lg me-1"></i>Add item to box
+        </button>
+      </div>
+    `;
+                    container.appendChild(card);
+                });
+
+                container
+                .querySelectorAll("[data-add-item-box]")
+                .forEach((btn) => {
+                    btn.addEventListener("click", () =>
+                        openAddItemModal(parseInt(btn.dataset.addItemBox))
+                    );
+                });
+                container
+                .querySelectorAll("[data-remove-entry]")
+                .forEach((btn) => {
+                    btn.addEventListener("click", () => {
+                        const [boxId, serial] =
+                            btn.dataset.removeEntry.split("|");
+                        removeEntry(parseInt(boxId), serial);
+                    });
+                });
+                container
+                .querySelectorAll("[data-delete-box]")
+                .forEach((btn) => {
+                    btn.addEventListener("click", () =>
+                        deleteBox(parseInt(btn.dataset.deleteBox))
+                    );
+                });
+            }
+
+            // ---------- Stats / summary / progress ----------
+            function refreshAll(highlightSerial) {
+                const total = totalItemsCount();
+                const allocated = allocatedSerials().length;
+                const remaining = total - allocated;
+
+                document.getElementById("statTotalItems").textContent = total;
+                document.getElementById("statTotalBoxes").textContent =
+                    boxes.length;
+                document.getElementById("statAllocated").textContent =
+                    allocated;
+                document.getElementById("statRemaining").textContent =
+                    remaining;
+                document.getElementById("statRemainingCard").className =
+                    "stat-card " + (remaining > 0 ? "warn" : "ok");
+
+                document.getElementById("sumPicked").textContent = total;
+                document.getElementById("sumAllocated").textContent = allocated;
+                document.getElementById("sumBoxes").textContent = boxes.length;
+                document.getElementById("sumUnallocated").textContent =
+                    remaining;
+
+                const completeBtn =
+                    document.getElementById("btnCompleteRelease");
+                const warning = document.getElementById("unallocatedWarning");
+                if (remaining > 0 && !released) {
+                    completeBtn.classList.add("disabled");
+                    completeBtn.setAttribute("data-bs-toggle", "");
+                    warning.style.display = "block";
+                } else {
+                    completeBtn.classList.remove("disabled");
+                    completeBtn.setAttribute("data-bs-toggle", "modal");
+                    warning.style.display = "none";
+                }
+
+                renderProgress(remaining);
+                renderPickedItems();
+                renderBoxes(highlightSerial);
+            }
+
+            function renderProgress(remaining) {
+                const boxAllocDone = remaining === 0;
+                const steps = [
+                    { label: "Picking completed", done: true },
+                    { label: "Serial numbers recorded", done: true },
+                    { label: "Box allocation", done: boxAllocDone },
+                    { label: "Ready for release", done: released },
+                ];
+                const track = document.getElementById("progressTrack");
+                track.innerHTML = steps
+                .map(
+                    (s) => `
+    <div class="progress-step ${s.done ? "done" : "pending"}">
+      <div class="circle">${
+          s.done ? '<i class="bi bi-check-lg"></i>' : ""
+      }</div>
+      ${s.label}
+    </div>
+  `
+                )
+                .join("");
+            }
+
+            // ---------- Box actions ----------
+            function deleteBox(boxId) {
+                boxes = boxes.filter((b) => b.id !== boxId);
+                refreshAll();
+            }
+            function removeEntry(boxId, serial) {
+                const box = boxes.find((b) => b.id === boxId);
+                box.entries = box.entries.filter((e) => e.serial !== serial);
+                refreshAll();
+            }
+
+            document
+            .getElementById("confirmAddBox")
+            .addEventListener("click", () => {
+                const type = document.getElementById("newBoxType").value;
+                const weight =
+                    parseFloat(document.getElementById("newBoxWeight").value) ||
+                    0;
+                const no = "BOX-" + String(nextBoxId).padStart(3, "0");
+                boxes.push({ id: nextBoxId, no, type, weight, entries: [] });
+                nextBoxId++;
+                document.getElementById("newBoxWeight").value = "";
+                bootstrap.Modal.getInstance(
+                    document.getElementById("addBoxModal")
+                ).hide();
+                refreshAll();
+            });
+
+            // ---------- Add item to box ----------
+            function openAddItemModal(boxId) {
+                activeAddItemBoxId = boxId;
+                document.getElementById(
+                    "addItemModalTitle"
+                ).textContent = `Add item to ${
+                    boxes.find((b) => b.id === boxId).no
+                }`;
+                document.getElementById("addItemError").style.display = "none";
+
+                const modelSelect = document.getElementById("addItemModel");
+                const unfullyAllocated = items.filter((it) =>
+                    it.serials.some((s) => !isSerialAllocated(s))
+                );
+                modelSelect.innerHTML =
+                    unfullyAllocated
+                    .map(
+                        (it) =>
+                            `<option value="${it.code}">${it.code} — ${it.name}</option>`
+                    )
+                    .join("") || '<option value="">No items available</option>';
+
+                populateSerialSelect(modelSelect.value);
+                modelSelect.onchange = () =>
+                    populateSerialSelect(modelSelect.value);
+
+                new bootstrap.Modal(
+                    document.getElementById("addItemModal")
+                ).show();
+            }
+
+            function populateSerialSelect(code) {
+                const serialSelect = document.getElementById("addItemSerial");
+                const it = items.find((i) => i.code === code);
+                if (!it) {
+                    serialSelect.innerHTML = '<option value="">—</option>';
+                    return;
+                }
+                const available = it.serials.filter(
+                    (s) => !isSerialAllocated(s)
+                );
+                serialSelect.innerHTML =
+                    available
+                    .map((s) => `<option value="${s}">${s}</option>`)
+                    .join("") ||
+                    '<option value="">No serials available</option>';
+            }
+
+            document
+            .getElementById("confirmAddItem")
+            .addEventListener("click", () => {
+                const code = document.getElementById("addItemModel").value;
+                const serial = document.getElementById("addItemSerial").value;
+                const errorEl = document.getElementById("addItemError");
+
+                if (!code || !serial) {
+                    errorEl.textContent =
+                        "Select an item and serial number first.";
+                    errorEl.style.display = "block";
+                    return;
+                }
+                if (isSerialAllocated(serial)) {
+                    errorEl.textContent = `Serial ${serial} is already assigned to another box.`;
+                    errorEl.style.display = "block";
+                    return;
+                }
+                const it = items.find((i) => i.code === code);
+                const box = boxes.find((b) => b.id === activeAddItemBoxId);
+                box.entries.push({ code: it.code, name: it.name, serial });
+                bootstrap.Modal.getInstance(
+                    document.getElementById("addItemModal")
+                ).hide();
+                refreshAll();
+            });
+
+            // ---------- Search / highlight ----------
+            document
+            .getElementById("serialSearch")
+            .addEventListener("input", (e) => {
+                const q = e.target.value.trim().toLowerCase();
+                refreshAll(q.length ? q : null);
+            });
+
+            // ---------- Complete release ----------
+            document
+            .getElementById("confirmReleaseBtn")
+            .addEventListener("click", () => {
+                released = true;
+                ["rsStatusBadge", "summaryStatusBadge"].forEach((id) => {
+                    const el = document.getElementById(id);
+                    el.textContent = "Released";
+                    el.className = "badge-status badge-released";
+                });
+                bootstrap.Modal.getInstance(
+                    document.getElementById("confirmReleaseModal")
+                ).hide();
+                refreshAll();
+            });
+
+            document
+            .getElementById("btnSaveDraft")
+            .addEventListener("click", () => {
+                const btn = document.getElementById("btnSaveDraft");
+                const original = btn.innerHTML;
+                btn.innerHTML =
+                    '<i class="bi bi-check-lg me-1"></i>Draft saved';
+                setTimeout(() => {
+                    btn.innerHTML = original;
+                }, 1500);
+            });
+
+            // ---------- Init ----------
+            refreshAll();
+        </script>
+    </body>
+</html>
