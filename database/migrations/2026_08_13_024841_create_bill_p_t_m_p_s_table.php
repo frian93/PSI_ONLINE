@@ -269,6 +269,7 @@ return new class extends Migration
             $table->text('pr2a_dt')->nullable();
             $table->text('pr3a_dt')->nullable();
             $table->text('pr4a_dt')->nullable();
+            $table->string('status1')->default('1');
             $table->timestamps();
         });
     }
