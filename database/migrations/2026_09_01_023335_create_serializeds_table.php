@@ -18,6 +18,8 @@ return new class extends Migration
             $table->string('brand')->nullable();
             $table->string('mname')->nullable();
             $table->string('serial_no')->nullable();
+            $table->string('status')->default(1);
+
             $table->timestamps();
         });
     }

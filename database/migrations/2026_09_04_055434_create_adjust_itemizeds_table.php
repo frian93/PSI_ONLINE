@@ -19,6 +19,8 @@ return new class extends Migration
             $table->string('free_guide')->nullable();
             $table->integer('qty')->nullable();
             $table->double('srp')->nullable();
+            $table->string('status')->default(1);
+
             $table->timestamps();
         });
     }

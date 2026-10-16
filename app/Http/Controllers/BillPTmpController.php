@@ -48,7 +48,7 @@ class BillPTmpController extends Controller
                 'R' => 'prod_cr',
                 'S' => 'sprd',
                 'T' => 'act',
-                'U' => 'status',
+                'U' => 'billptmp_status',
                 'V' => 'pp',
                 'W' => 'feat_i',
                 'X' => 'inv_lvl',

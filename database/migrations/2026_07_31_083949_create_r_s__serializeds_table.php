@@ -16,6 +16,7 @@ return new class extends Migration
             $table->integer('rs_no')->nullable();
             $table->string('mcode')->nullable();
             $table->string('serial_number')->nullable();
+            $table->string('status')->default(1);
             $table->timestamps();
         });
     }

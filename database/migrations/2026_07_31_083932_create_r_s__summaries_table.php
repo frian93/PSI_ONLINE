@@ -24,7 +24,7 @@ return new class extends Migration
             $table->string('customer_name')->nullable();
             $table->string('coor')->nullable();
             $table->string('reference')->nullable();
-            $table->string('status')->nullable();
+            $table->string('rs_status')->nullable();
             $table->string('approved_by')->nullable();
             $table->string('cnc_approved_by')->nullable();
             $table->string('picked_by')->nullable();
@@ -32,6 +32,7 @@ return new class extends Migration
             $table->string('released_by')->nullable();
             $table->string('deliver_by')->nullable();
             $table->string('received_by')->nullable();
+            $table->string('status')->default(1);
             $table->timestamps();
         });
     }

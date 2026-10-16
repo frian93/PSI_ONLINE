@@ -29,6 +29,7 @@ return new class extends Migration
             $table->string('purchase_suffix')->nullable();
             $table->string('sub_branch')->nullable();
             $table->string('main_branch')->nullable();
+            $table->string('status')->default(1);
             $table->timestamps();
         });
     }

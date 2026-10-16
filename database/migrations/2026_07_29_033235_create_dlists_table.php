@@ -15,7 +15,7 @@ return new class extends Migration
         Schema::create('dlists', function (Blueprint $table) {
             $table->id();
             $table->string('code')->nullable();
-            $table->string('newcode')->nullable(); 
+            $table->string('newcode')->nullable();
             $table->string('brand')->nullable();
             $table->string('model_name')->nullable();
             $table->string('free_guide')->nullable();
@@ -69,7 +69,7 @@ return new class extends Migration
             $table->double('wa2')->nullable();
             $table->double('wb')->nullable();
             $table->double('wc')->nullable();
-
+            $table->string('status')->default(1);
             $table->timestamps();
         });
     }

@@ -13,6 +13,7 @@ return new class extends Migration
     {
         Schema::create('requisition_slips', function (Blueprint $table) {
             $table->id();
+            $table->string('status')->default(1);
             $table->timestamps();
         });
     }

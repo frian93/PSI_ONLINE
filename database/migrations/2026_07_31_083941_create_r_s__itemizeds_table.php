@@ -23,6 +23,7 @@ return new class extends Migration
             $table->double('lc')->nullable();
             $table->double('wa')->nullable();
             $table->double('ap')->nullable();
+            $table->string('status')->default(1);
             $table->timestamps();
         });
     }

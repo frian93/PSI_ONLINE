@@ -51,8 +51,9 @@ class TSFormController extends Controller
         $rs_no = $request->rs_no;
         $tdate = Carbon::parse($request->tdate)->format('n/j/Y');
 
-        $items = RS_Itemized::where('rs_no', $rs_no)->get();
+        $items = RS_Itemized::with('serial_item')->where('rs_no', $rs_no)->get();
         $summary = RS_Summary::where('rs_no', $rs_no)->first();
+        $serialized = RS_Serialized::where('rs_no', $rs_no)->get();
 
         $branch = Branches::where('branch_name', $summary->destination)->first();
 
@@ -60,7 +61,7 @@ class TSFormController extends Controller
         $inputPath = storage_path('app/public/ts_template.xlsx');
         $destinationDir = storage_path('app/public/transfer_stock');
         $destinationPath = $destinationDir . DIRECTORY_SEPARATOR . 'TS_' . $ts_no . '.xlsx';
-       
+
         if (!File::isDirectory($destinationDir)) {
             File::makeDirectory($destinationDir, 0755, true);
         }
@@ -85,29 +86,76 @@ class TSFormController extends Controller
 
         $start = 8;
 
+        // foreach ($items as $item) {
+        //     $sheet->setCellValue('A' . $start, $item->final_qty);
+        //     $sheet->setCellValue('B' . $start, $item->mcode);
+        //     $sheet->setCellValue('C' . $start, $item->model_name);
+        //     $sheet->setCellValue('F' . $start, $item->serial_item->serial_number);
+        //     if ($item->final_qty >= 0) {
+        //         $sheet->setCellValue('G' . $start, 'STS');
+        //     } else if ($item->final_qty < 0) {
+        //         $sheet->setCellValue('G' . $start, 'PULL OUT');
+        //     }
+        //     $start++;
+        // }
+
         foreach ($items as $item) {
             $sheet->setCellValue('A' . $start, $item->final_qty);
             $sheet->setCellValue('B' . $start, $item->mcode);
             $sheet->setCellValue('C' . $start, $item->model_name);
+
+            // Get all serial numbers
+            $serialNumbers = $item->serial_item
+                ->pluck('serial_number')
+                ->implode(', ');
+
+            $sheet->setCellValue('F' . $start, $serialNumbers);
+
             if ($item->final_qty >= 0) {
                 $sheet->setCellValue('G' . $start, 'STS');
-            } else if ($item->final_qty < 0) {
+            } else {
                 $sheet->setCellValue('G' . $start, 'PULL OUT');
             }
+
             $start++;
         }
 
+        // foreach ($serialized as $serialized_rs) {
+        //     $sheet->setCellValue('F' . $start, $serialized_rs->serial_number);
+        //     $start++;
+        // }
+
 
         $start2 = 43;
+        // foreach ($items as $item) {
+        //     $sheet->setCellValue('A' . $start2, $item->final_qty);
+        //     $sheet->setCellValue('B' . $start2, $item->mcode);
+        //     $sheet->setCellValue('C' . $start2, $item->model_name);
+        //     if ($item->final_qty >= 0) {
+        //         $sheet->setCellValue('G' . $start2, 'STS');
+        //     } else if ($item->final_qty < 0) {
+        //         $sheet->setCellValue('G' . $start2, 'PULL OUT');
+        //     }
+        //     $start2++;
+        // }
         foreach ($items as $item) {
             $sheet->setCellValue('A' . $start2, $item->final_qty);
             $sheet->setCellValue('B' . $start2, $item->mcode);
             $sheet->setCellValue('C' . $start2, $item->model_name);
+
+            // Get all serial numbers
+            $serialNumbers = $item->serial_item
+                ->pluck('serial_number')
+                ->implode(', ');
+
+            $sheet->setCellValue('F' . $start2, $serialNumbers);
+
             if ($item->final_qty >= 0) {
                 $sheet->setCellValue('G' . $start2, 'STS');
-            } else if ($item->final_qty < 0) {
+            } else {
                 $sheet->setCellValue('G' . $start2, 'PULL OUT');
             }
+
             $start2++;
         }
 

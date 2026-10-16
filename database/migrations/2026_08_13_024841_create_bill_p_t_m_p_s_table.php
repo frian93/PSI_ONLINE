@@ -35,7 +35,7 @@ return new class extends Migration
             $table->integer('prod_cr')->nullable();
             $table->integer('sprd')->nullable();
             $table->integer('act')->nullable();
-            $table->integer('status')->nullable();
+            $table->integer('billptmp_status')->nullable();
             $table->text('pp')->nullable(); // e.g. "sale", "06"
             $table->text('feat_i')->nullable(); // date-like codes, kept as string
             $table->integer('inv_lvl')->nullable();
@@ -269,7 +269,7 @@ return new class extends Migration
             $table->text('pr2a_dt')->nullable();
             $table->text('pr3a_dt')->nullable();
             $table->text('pr4a_dt')->nullable();
-            $table->string('status1')->default('1');
+            $table->string('status')->default('1');
             $table->timestamps();
         });
     }
