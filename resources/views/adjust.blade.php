@@ -161,7 +161,8 @@
     <div class="col-md-4">
         <div class="row-field">
             <label for="rsType">Doc ID:</label>
-            <input type="text" class="form-control border-0" id="doc_id">
+            {{-- <input type="text" class="form-control border-0" id="doc_id"> --}}
+            <input type="text" class="form-control " id="doc_id" readonly>
         </div>
         <div class="row-field">
             <label for="discount">Doc Ref:</label>
@@ -182,7 +183,7 @@
     <div class="col-md-4">
         <div class="row-field">
             <label for="buyercode">Prepared By</label>
-            <input type="text" class="form-control" id="prepared_by" value="{{ Auth::user()->name }}">
+            <input type="text" class="form-control" id="prepared_by" value="{{ Auth::user()->name }}" readonly>
         </div>
         <div class="row-field">
             <label for="coor">Approved By</label>

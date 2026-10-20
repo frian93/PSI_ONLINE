@@ -371,7 +371,7 @@
         </div>
       </nav> -->
         @include('component.navbar')
-        <div id="main">
+        <div id="main" style="margin-top: -30px">
             <div id="content" class="px-6">
                 @yield('content')
             </div>
