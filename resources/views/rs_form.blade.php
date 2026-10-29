@@ -105,7 +105,7 @@
 
     @media (min-width: 768px) {
         .select2-container .select2-dropdown {
-            left: auto !important;
+            left: auto !important;save_rs_btn
             right: 0 !important;
         }
     }

@@ -48,13 +48,13 @@ class UserController extends Controller
             })
             ->addColumn('status', function ($row) {
                 $status =  $row->status;
-                if ($status == 'Active') {
+                if ($status == '1') {
                     return '
                     <div class="d-flex justify-content-center align-items-center">
                         <span class="custom-badge badge-success">Active</span>
                     </div>
                 ';
-                } else if ($status == 'Inactive') {
+                } else if ($status == '0') {
                     return '
                     <div class="d-flex justify-content-center align-items-center">
                         <span class="custom-badge badge-danger">Inactive</span>

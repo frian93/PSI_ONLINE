@@ -3,9 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\RS_Itemized;
-use Illuminate\Http\Request;
-use Yajra\DataTables\Facades\DataTables;
 use App\Models\RS_Summary;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Yajra\DataTables\Facades\DataTables;
 
 class RSSummaryController extends Controller
 {
@@ -19,14 +20,9 @@ class RSSummaryController extends Controller
     {
         $data = RS_Summary::orderBy('id', 'desc')->get();
         return DataTables::of($data)
-            ->addColumn('rs_no', function ($row) {
-                return str_pad($row->rs_no, 2, '0', STR_PAD_LEFT);;
-            })
-            ->addColumn('tdate', function ($row) {
-                return $row->tdate;
-            })
-            ->addColumn('status', function ($row) {
-                $status =  $row->status;
+
+            ->addColumn('rs_status', function ($row) {
+                $status =  $row->rs_status;
 
                 $styles = [
                     'For Approval'  => 'custom-badge badge-warning',
@@ -56,7 +52,7 @@ class RSSummaryController extends Controller
                 data-customer_name = "' . $rs_summary->customer_name . '"      
                 data-coor = "' . $rs_summary->coor . '"     
                 data-reference = "' . $rs_summary->reference . '"   
-                data-status = "' . $rs_summary->status . '"         
+                data-status = "' . $rs_summary->rs_status . '"         
                 >View Details</button></center>
             ';
             })
@@ -65,7 +61,7 @@ class RSSummaryController extends Controller
                 >View SN</button></center>
             ';
             })
-            ->rawColumns(['details', 'serial_no', 'status'])
+            ->rawColumns(['details', 'serial_no', 'rs_status'])
             ->addIndexColumn()
             ->make(true);
     }
@@ -99,13 +95,19 @@ class RSSummaryController extends Controller
 
     public function approve_rs(Request $request)
     {
+        // dd($request->all());
+        // return;
         $rs_no = $request->rs_no;
         $approver  = $request->approver;
 
         $get_rs = RS_Summary::where('rs_no', $rs_no)->first();
         $get_rs->update([
-            'status' => 'For Picking',
-            'approved_by' => $approver
+            // 'rs_status' => 'For Picking',
+            // 'approved_by' => $approver
+            //frian update
+            'rs_status' => 'For TS',
+            'approved_by' => Auth::id()
+
         ]);
     }
 }

@@ -67,7 +67,7 @@ class AdjustController extends Controller
             'transaction_date' => $request->adjust_summary['date'],
             'branch' => $request->adjust_summary['branch'],
             'remarks' => $request->adjust_summary['remarks'],
-            'status' => 'Pending',
+            'adjust_status' => 'Pending',
             'prepared_by' => $request->adjust_summary['prepared_by'],
             'approved_by' => $request->adjust_summary['approved_by'],
             'released_by' => $request->adjust_summary['approved_by'],
@@ -105,7 +105,7 @@ class AdjustController extends Controller
                 return $row->remarks;
             })
             ->addColumn('status', function ($row) {
-                $status =  $row->status;
+                $status =  $row->adjust_status;
                 $styles = [
                     'Pending'  => 'custom-badge badge-warning',
                     'Approved'      => 'custom-badge badge-success',
@@ -149,7 +149,7 @@ class AdjustController extends Controller
         $id = $request->id;
 
         AdjustSummary::where('id', $id)->update([
-            'status' => "Approved",
+            'adjust_status' => "Approved",
             'approved_by' => Auth::user()->name
         ]);
     }

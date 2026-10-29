@@ -9,6 +9,7 @@ use App\Models\RS_Itemized;
 use App\Models\RS_Summary;
 use App\Models\Serialized;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class RSFormController extends Controller
 {
@@ -137,7 +138,8 @@ class RSFormController extends Controller
             'customer_name' => $request->summary['customer_name'],
             'coor' => $request->summary['coor'],
             'reference' => $request->summary['reference'],
-            'status' => 'For Approval',
+            'rs_status' => 'For Approval',
+            'prepared_by' => Auth::id()
         ]);
     }
 

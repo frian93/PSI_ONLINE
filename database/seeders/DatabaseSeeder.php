@@ -50,10 +50,36 @@ class DatabaseSeeder extends Seeder
                 'password' => Hash::make('12333'),
                 'role' => ('2'),
             ],
+
+            [
+                'name' => 'Warehouse man 1',
+                'email' => 'warehouseman1@gmail.com',
+                'actual_pass' => Crypt::encrypt('12333'),
+                'password' => Hash::make('12333'),
+                'role' => ('4'),
+            ],
+            [
+                'name' => 'Warehouse man 2',
+                'email' => 'warehouseman2@gmail.com',
+                'actual_pass' => Crypt::encrypt('12333'),
+                'password' => Hash::make('12333'),
+                'role' => ('4'),
+            ],
+            [
+                'name' => 'Warehouse man 3',
+                'email' => 'warehouseman3@gmail.com',
+                'actual_pass' => Crypt::encrypt('12333'),
+                'password' => Hash::make('12333'),
+                'role' => ('4'),
+            ],
+
         ]);
+        
         $this->call([
             BranchSeeder::class,
             PositionSeeder::class,
+            RolesSeeder::class,
+
         ]);
     }
 }

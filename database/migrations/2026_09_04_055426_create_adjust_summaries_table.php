@@ -21,6 +21,7 @@ return new class extends Migration
             $table->string('prepared_by')->nullable();
             $table->string('approved_by')->nullable();
             $table->string('released_by')->nullable();
+            $table->string('adjust_status')->nullable();
             $table->string('status')->default(1);
 
             $table->timestamps();

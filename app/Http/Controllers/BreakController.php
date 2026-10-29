@@ -67,7 +67,7 @@ class BreakController extends Controller
             'transaction_date' => $request->break_summary['date'],
             'branch' => $request->break_summary['branch'],
             'remarks' => $request->break_summary['remarks'],
-            'status' => 'Pending',
+            'break_status' => 'Pending',
             'prepared_by' => $request->break_summary['prepared_by'],
             'approved_by' => $request->break_summary['approved_by'],
             'released_by' => $request->break_summary['approved_by'],
@@ -105,7 +105,7 @@ class BreakController extends Controller
                 return $row->remarks;
             })
             ->addColumn('status', function ($row) {
-                $status =  $row->status;
+                $status =  $row->break_status;
                 $styles = [
                     'Pending'  => 'custom-badge badge-warning',
                     'Approved'      => 'custom-badge badge-success',
@@ -149,7 +149,7 @@ class BreakController extends Controller
         $id = $request->id;
 
         breakSummary::where('id', $id)->update([
-            'status' => "Approved",
+            'break_status' => "Approved",
             'approved_by' => Auth::user()->name
         ]);
     }

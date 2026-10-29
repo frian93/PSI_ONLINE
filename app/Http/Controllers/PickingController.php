@@ -16,7 +16,7 @@ class PickingController extends Controller
     public function show_picker_form_page()
     {
         $rs_no = RS_Summary::select('rs_no')
-            ->where('status', 'For Picking')
+            ->where('rs_status', 'For Picking')
             ->orderBy('rs_no', 'desc')
             ->get();
         return view('picker.picking', [
@@ -26,7 +26,7 @@ class PickingController extends Controller
 
     public function display_for_picking()
     {
-        $for_picking = RS_Summary::where('status', '!=', 'For Approval');
+        $for_picking = RS_Summary::where('rs_status', '!=', 'For Approval');
         return DataTables::of($for_picking)
             ->addColumn('rs_no', function ($row) {
                 return str_pad($row->rs_no, 2, '0', STR_PAD_LEFT);
@@ -35,7 +35,7 @@ class PickingController extends Controller
                 return $row->tdate;
             })
             ->addColumn('status', function ($row) {
-                $status =  $row->status;
+                $status =  $row->rs_status;
 
                 $styles = [
                     'For Approval'  => 'bg-warning-subtle text-warning-emphasis',
@@ -144,7 +144,7 @@ class PickingController extends Controller
 
         RS_Serialized::insert($rs_serialized);
         RS_Summary::where('rs_no',  $request->rs_no)->update([
-            'status' => 'For TS'
+            'rs_status' => 'For TS'
         ]);
         RS_Itemized::where('rs_no',  $request->rs_no)->update([
             'final_qty' =>   $fqty
@@ -174,7 +174,7 @@ class PickingController extends Controller
         }
 
         RS_Summary::where('rs_no', $request->rs_no)->update([
-            'status' => "For TS",
+            'rs_status' => "For TS",
             'picked_by' => $picker
         ]);
     }

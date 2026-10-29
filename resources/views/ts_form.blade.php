@@ -1,531 +1,638 @@
 @extends('layout.app')
 @section('title', 'RS Form')
 @section('content')
-<link rel="stylesheet" href="https://cdn.datatables.net/1.12.1/css/dataTables.bootstrap5.min.css">
-<link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.3.0/css/responsive.bootstrap.min.css">
-<style>
-    .form-panel {
-        max-width: 1100px;
-        margin: 0 auto;
-        background: #fff;
-        border: 1px solid #dee2e6;
-        border-radius: 4px;
-        padding: 1.5rem;
-    }
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.12.1/css/dataTables.bootstrap5.min.css">
+    <link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.3.0/css/responsive.bootstrap.min.css">
+    <style>
+        .form-panel {
+            max-width: 1100px;
+            margin: 0 auto;
+            background: #fff;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 1.5rem;
+        }
 
-    .form-panel h5 {
-        font-weight: 600;
-        font-size: 1rem;
-        margin-bottom: 0.75rem;
-    }
+        .form-panel h5 {
+            font-weight: 600;
+            font-size: 1rem;
+            margin-bottom: 0.75rem;
+        }
 
-    .row-field {
-        display: flex;
-        align-items: center;
-        margin-bottom: 0.3rem;
-    }
+        .row-field {
+            display: flex;
+            align-items: center;
+            margin-bottom: 0.3rem;
+        }
 
-    .row-field label {
-        width: 90px;
-        text-align: right;
-        margin: 0 0.75rem 0 0;
-        font-size: 0.85rem;
-        color: #333;
-        flex-shrink: 0;
-    }
+        .row-field label {
+            width: 90px;
+            text-align: right;
+            margin: 0 0.75rem 0 0;
+            font-size: 0.85rem;
+            color: #333;
+            flex-shrink: 0;
+        }
 
-    .row-field .form-control,
-    .row-field .form-select,
-    .row-field .form-control-plaintext {
-        font-size: 0.85rem;
-        padding: 0.35rem 0.6rem;
-        height: auto;
-    }
+        .row-field .form-control,
+        .row-field .form-select,
+        .row-field .form-control-plaintext {
+            font-size: 0.85rem;
+            padding: 0.35rem 0.6rem;
+            height: auto;
+        }
 
-    table.item-table {
-        font-size: 0.85rem;
-    }
+        table.item-table {
+            font-size: 0.85rem;
+        }
 
-    table.item-table th {
-        background: #f8f9fa;
-        text-align: center;
-        vertical-align: middle;
-        white-space: nowrap;
-    }
+        table.item-table th {
+            background: #f8f9fa;
+            text-align: center;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
 
-    table.item-table td {
-        height: 42px;
-    }
+        table.item-table td {
+            height: 42px;
+        }
 
-    .select2-container--default .select2-selection--single {
-        width: 32px;
-        height: 32px;
-        border: 1px solid #ced4da;
-        border-radius: .5rem;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: #fff;
-        padding: 0;
-    }
+        .select2-container--default .select2-selection--single {
+            width: 32px;
+            height: 32px;
+            border: 1px solid #ced4da;
+            border-radius: .5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #fff;
+            padding: 0;
+        }
 
-    /* Hide the selected text — we only want the icon to show */
-    .select2-container--default .select2-selection--single .select2-selection__rendered {
-        display: none !important;
-    }
+        /* Hide the selected text — we only want the icon to show */
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            display: none !important;
+        }
 
-    /* Center the chevron arrow inside the square */
-    .select2-container--default .select2-selection--single .select2-selection__arrow {
-        position: static !important;
-        height: auto;
-        width: auto;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
+        /* Center the chevron arrow inside the square */
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            position: static !important;
+            height: auto;
+            width: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
 
-    .select2-container--default .select2-selection--single .select2-selection__arrow b {
-        border-color: #888 transparent transparent transparent;
-        border-style: solid;
-        border-width: 5px 4px 0 4px;
-        width: 0;
-        height: 0;
-        margin: 0;
-        font-size: 0;
-        line-height: 0;
-        color: transparent;
-    }
+        .select2-container--default .select2-selection--single .select2-selection__arrow b {
+            border-color: #888 transparent transparent transparent;
+            border-style: solid;
+            border-width: 5px 4px 0 4px;
+            width: 0;
+            height: 0;
+            margin: 0;
+            font-size: 0;
+            line-height: 0;
+            color: transparent;
+        }
 
-    /* Make sure the native <select> underneath is never visible */
-    .select2-container--default .select2-selection--single select {
-        display: none !important;
-    }
+        /* Make sure the native <select> underneath is never visible */
+        .select2-container--default .select2-selection--single select {
+            display: none !important;
+        }
 
-    /* Widen the dropdown panel so search + results are readable, even though trigger is tiny */
-    .select2-container {
-        width: 32px !important;
-        position: relative;
-    }
+        /* Widen the dropdown panel so search + results are readable, even though trigger is tiny */
+        .select2-container {
+            width: 32px !important;
+            position: relative;
+        }
 
-    .select2-dropdown {
-        width: 260px !important;
-        max-width: calc(100vw - 20px) !important;
-    }
+        .select2-dropdown {
+            width: 260px !important;
+            max-width: calc(100vw - 20px) !important;
+        }
 
-    /*
-        .select2-container .select2-dropdown {
-            left: auto !important;
-            right: 0 !important;
-        } */
+        /*
+                                                                                                        .select2-container .select2-dropdown {
+                                                                                                            left: auto !important;
+                                                                                                            right: 0 !important;
+                                                                                                        } */
 
-    .select2-container--default .select2-search--dropdown .select2-search__field {
-        border: 1px solid #ced4da;
-        border-radius: .200rem;
-        padding: 4px 8px;
-        outline: none;
-    }
+        .select2-container--default .select2-search--dropdown .select2-search__field {
+            border: 1px solid #ced4da;
+            border-radius: .200rem;
+            padding: 4px 8px;
+            outline: none;
+        }
 
-    .select2-container--default .select2-search--dropdown .select2-search__field:focus {
-        border-color: #020202;
-        box-shadow: 0 0 0 .2rem rgba(13, 110, 253, .15);
-        outline: none;
-    }
+        .select2-container--default .select2-search--dropdown .select2-search__field:focus {
+            border-color: #020202;
+            box-shadow: 0 0 0 .2rem rgba(13, 110, 253, .15);
+            outline: none;
+        }
 
-    @page {
-        size: legal;
-        margin-top: 0.25in;
-        margin-right: 0.5in;
-        margin-bottom: 0.5in;
-        margin-left: 0.5in;
-    }
+        @page {
+            size: legal;
+            margin-top: 0.25in;
+            margin-right: 0.5in;
+            margin-bottom: 0.5in;
+            margin-left: 0.5in;
+        }
 
-    table thead tr th {
-        border: 1px solid #c6c7c8 !important;
-    }
+        table thead tr th {
+            border: 1px solid #c6c7c8 !important;
+        }
 
-    .table>:not(caption):not(thead)>*>* {
-        padding: .3rem .5rem !important;
-    }
-</style>
+        .table>:not(caption):not(thead)>*>* {
+            padding: .3rem .5rem !important;
+        }
+    </style>
 
-<div class="d-flex justify-content-between align-items-center mb-2">
-    <b class="mb-0">Stock Transfer Form</b>
-</div>
-
-<div class="mb-4">
-    <button type="button" class="btn btn-dark btn-sm" id="save_ts_btn">Save Record</button>
-    <button type="button" class="btn btn-dark btn-sm" id="print_ts_btn">Print Record</button>
-    <button type="button" class="btn btn-dark btn-sm" id="clear_btn">Clear Fields</button>
-</div>
-
-<div class="row mb-2">
-    <!-- Column 1 -->
-    <div class="col-md-3">
-        <div class="row-field">
-            <label>RS No:</label>
-            <select class="form-select" id="rs_no">
-                <option selected>Select RS No</option>
-                @foreach($rs_no as $rsno)
-                <option>{{ str_pad($rsno->rs_no, 2, '0', STR_PAD_LEFT) }}</option>
-                @endforeach
-            </select>
-        </div>
-        <div class="row-field">
-            <label for="tdate">Date:</label>
-            <input type="date" class="form-control" id="tdate">
-        </div>
-        <div class="row-field">
-            <label for="source">Ship From:</label>
-            <input class="form-control" id="source">
-            </input>
-        </div>
-        <div class="row-field">
-            <label for="destination">Ship To:</label>
-            <input class="form-control" id="destination">
-            </input>
-        </div>
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <b class="mb-0">Stock Transfer Form</b>
     </div>
 
-    <!-- Column 2 -->
-    <div class="col-md-3">
-        <div class="row-field">
-            <label for="rsType">Doc ID:</label>
-            <b id="ts_no">63845</b>
-        </div>
-        <div class="row-field">
-            <label for="discount">Doc Ref:</label>
-            <input type="text" class="form-control" id="doc_ref">
-        </div>
+    <div class="mb-4">
+        <button type="button" class="btn btn-dark btn-sm" id="save_ts_btn" hidden>Save Record</button>
+        <button type="button" class="btn btn-dark btn-sm" id="save_draft_btn">Save As Draft</button>
+        <button type="button" class="btn btn-dark btn-sm" id="save_intransit_btn">In Transit</button>
 
-        <div class="row-field">
-            <label for="terms">Remarks:</label>
-            <input type="text" class="form-control" id="remarks">
-        </div>
-        <!-- <div class="row-field">
-            <label for="address">Address:</label>
-            <input type="text" class="form-control" id="address">
-        </div> -->
+        <button type="button" class="btn btn-dark btn-sm" id="print_ts_btn">Print Record</button>
+        <button type="button" class="btn btn-dark btn-sm" id="clear_btn">Clear Fields</button>
     </div>
 
-    <!-- Column 3 -->
-    <div class="col-md-3">
-        <div class="row-field">
-            <label for="buyercode">Prepared By</label>
-            <input type="text" class="form-control" id="prepared_by">
-        </div>
-
-        <div class="row-field">
-            <label for="customerName">Picked By</label>
-            <input type="text" class="form-control" id="picked_by">
-        </div>
-
-        <div class="row-field">
-            <label for="coor">Approved By</label>
-            <input type="text" class="form-control" id="approved_by">
-        </div>
-        <div class="row-field">
-            <label for="reference">Packed By</label>
-            <input type="text" class="form-control" id="packed_by">
-        </div>
-
-    </div>
-
-    <div class="col-md-3">
-        <div class="row-field">
-            <label for="buyercode">Checked By</label>
-            <input type="text" class="form-control" id="checked_by">
-        </div>
-
-        <div class="row-field">
-            <label for="customerName">Released By</label>
-            <input type="text" class="form-control" id="released_by">
-        </div>
-
-        <div class="row-field">
-            <label for="coor">Delivered By</label>
-            <input type="text" class="form-control" id="delivered_by">
-        </div>
-        <div class="row-field">
-            <label for="reference">Received By</label>
-            <input type="text" class="form-control" id="received_by">
-        </div>
-    </div>
-</div>
-
-<div class="table-responsive">
-    <table class="table table-bordered item-table mb-0">
-        <thead>
-            <tr>
-                <th style="width: 50px;">No.</th>
-                <th style="width: 75px;">BoxNo</th>
-                <th style="width: 15%;">MCode</th>
-                <th>Model Name</th>
-                <th>Free Guide</th>
-                <th style="width: 100px; min-width: 100px;">Qty</th>
-                <th style="width: 100px; min-width: 100px;">Final Qty</th>
-                <th style="width: 100px; min-width: 100px;">Unit Price</th>
-                <th style="width: 100px; min-width: 100px;">SerialNo</th>
-            </tr>
-        </thead>
-        <tbody id="itemTableBody">
-        </tbody>
-    </table>
-</div>
-
-
-<div class="modal fade" id="rs_serialized_modal" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="rs_itemized_modal_label"></h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    <div class="row mb-2">
+        <!-- Column 1 -->
+        <div class="col-md-3">
+            <div class="row-field">
+                <label>RS No:</label>
+                <select class="form-select" id="rs_no">
+                    <option selected>Select RS No</option>
+                    @foreach ($rs_no as $rsno)
+                        <option>{{ str_pad($rsno->rs_no, 2, '0', STR_PAD_LEFT) }}</option>
+                    @endforeach
+                </select>
             </div>
-            <div class="modal-body" style="padding-left: 30px !important;">
-                <div class="table-responsive">
-                    <span class="mb-2">Serial No. Table</span>
-                    <table class="table table-bordered" id="rs_serialized_table">
-                        <thead class="table-light">
-                            <tr>
-                                <th class="p-2">No</th>
-                                <th class="p-2">MCode</th>
-                                <th class="p-2">SerialNo</th>
-                            </tr>
-                        </thead>
-                        <tbody></tbody>
-                    </table>
+            <div class="row-field">
+                <label for="tdate">Date:</label>
+                <input type="date" class="form-control" id="tdate">
+            </div>
+            <div class="row-field">
+                <label for="source">Ship From:</label>
+                <input class="form-control" id="source">
+                </input>
+            </div>
+            <div class="row-field">
+                <label for="destination">Ship To:</label>
+                <input class="form-control" id="destination">
+                </input>
+            </div>
+        </div>
+
+        <!-- Column 2 -->
+        <div class="col-md-3">
+            <div class="row-field">
+                <label for="rsType">Doc ID:</label>
+                <b id="ts_no">63845</b>
+            </div>
+            <div class="row-field">
+                <label for="discount">Doc Ref:</label>
+                <input type="text" class="form-control" id="doc_ref">
+            </div>
+
+            <div class="row-field">
+                <label for="terms">Remarks:</label>
+                <input type="text" class="form-control" id="remarks">
+            </div>
+            <!-- <div class="row-field">
+                                                                                                            <label for="address">Address:</label>
+                                                                                                            <input type="text" class="form-control" id="address">
+                                                                                                        </div> -->
+        </div>
+
+        <!-- Column 3 -->
+        <div class="col-md-3">
+            <div class="row-field">
+                <label for="buyercode">Prepared By:</label>
+                <input type="text" class="form-control" id="prepared_by" readonly>
+            </div>
+
+            <div class="row-field">
+                <label for="coor">Approved By:</label>
+                <input type="text" class="form-control" id="approved_by" readonly>
+            </div>
+            {{-- dropdown --}}
+            {{-- <div class="row-field">
+                <label for="customerName">Picked By</label>
+                <input type="text" class="form-control" id="picked_by">
+            </div>
+
+            <div class="row-field">
+                <label for="reference">Packed By</label>
+                <input type="text" class="form-control" id="packed_by">
+            </div> --}}
+
+            <div class="row-field">
+                <label for="picked_by">Picked By:</label>
+                <select class="form-control" id="picked_by" name="picked_by">
+                    <option value="">Select Picked By</option>
+                    @foreach ($warehouse_emp as $warehouse_emps)
+                        <option value="{{ $warehouse_emps->id }}">
+                            {{ $warehouse_emps->name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="row-field"> <label for="packed_by">Packed By:</label>
+                <select class="form-control" id="packed_by" name="packed_by">
+                    <option value="">Select Packed By</option>
+                    @foreach ($warehouse_emp as $warehouse_emps)
+                        <option value="{{ $warehouse_emps->id }}">
+                            {{ $warehouse_emps->name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+
+
+
+        </div>
+
+        {{-- <div class="col-md-3">
+            <div class="row-field">
+                <label for="buyercode">Checked By</label>
+                <input type="text" class="form-control" id="checked_by">
+            </div>
+
+            <div class="row-field">
+                <label for="customerName">Released By</label>
+                <input type="text" class="form-control" id="released_by">
+            </div>
+
+            <div class="row-field">
+                <label for="coor">Delivered By</label>
+                <input type="text" class="form-control" id="delivered_by">
+            </div>
+            <div class="row-field">
+                <label for="reference">Received By</label>
+                <input type="text" class="form-control" id="received_by">
+            </div>
+        </div> --}}
+
+
+        <div class="col-md-3">
+            <div class="row-field">
+                <label for="checked_by">Checked By:</label>
+                <select class="form-control" id="checked_by" name="checked_by">
+                    <option value="">Select Checked By</option>
+                    @foreach ($warehouse_emp as $warehouse_emps)
+                        <option value="{{ $warehouse_emps->id }}">
+                            {{ $warehouse_emps->name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="row-field">
+                <label for="released_by">Released By:</label>
+                <select class="form-control" id="released_by" name="released_by">
+                    <option value="">Select Released By</option>
+                    @foreach ($warehouse_emp as $warehouse_emps)
+                        <option value="{{ $warehouse_emps->id }}">
+                            {{ $warehouse_emps->name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="row-field">
+                <label for="delivered_by">Delivered By:</label>
+                <select class="form-control" id="delivered_by" name="delivered_by">
+                    <option value="">Select Delivered By</option>
+                    @foreach ($warehouse_emp as $warehouse_emps)
+                        <option value="{{ $warehouse_emps->id }}">
+                            {{ $warehouse_emps->name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="row-field">
+                <label for="received_by">Received By:</label>
+                <select class="form-control" id="received_by" name="received_by">
+                    <option value="">Select Received By</option>
+                    @foreach ($warehouse_emp as $warehouse_emps)
+                        <option value="{{ $warehouse_emps->id }}">
+                            {{ $warehouse_emps->name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-bordered item-table mb-0">
+            <thead>
+                <tr>
+                    <th style="width: 50px;">No.</th>
+                    <th style="width: 75px;">BoxNo</th>
+                    <th style="width: 15%;">MCode</th>
+                    <th>Model Name</th>
+                    <th>Free Guide</th>
+                    <th style="width: 100px; min-width: 100px;">Qty</th>
+                    <th style="width: 100px; min-width: 100px;">Final Qty</th>
+                    <th style="width: 100px; min-width: 100px;">Unit Price</th>
+                    <th style="width: 100px; min-width: 100px;">SerialNo</th>
+                </tr>
+            </thead>
+            <tbody id="itemTableBody">
+            </tbody>
+        </table>
+    </div>
+
+
+    <div class="modal fade" id="rs_serialized_modal" tabindex="-1" aria-labelledby="exampleModalLabel"
+        aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="rs_itemized_modal_label"></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" style="padding-left: 30px !important;">
+                    <div class="table-responsive">
+                        <span class="mb-2">Serial No. Table</span>
+                        <table class="table table-bordered" id="rs_serialized_table">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="p-2">No</th>
+                                    <th class="p-2">MCode</th>
+                                    <th class="p-2">SerialNo</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal"
+                        id="close_btn">Close</button>
+                    <!-- <button type="button" class="btn btn-primary">Save changes</button> -->
                 </div>
             </div>
-
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal" id="close_btn">Close</button>
-                <!-- <button type="button" class="btn btn-primary">Save changes</button> -->
-            </div>
         </div>
     </div>
-</div>
 
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0/dist/css/select2.min.css" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0/dist/js/select2.min.js"></script>
-<script src="https://cdn.datatables.net/1.12.1/js/jquery.dataTables.min.js"></script>
-<script src="https://cdn.datatables.net/responsive/2.3.0/js/dataTables.responsive.min.js"></script>
-<script src="https://cdn.datatables.net/1.12.1/js/dataTables.bootstrap5.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0/dist/css/select2.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0/dist/js/select2.min.js"></script>
+    <script src="https://cdn.datatables.net/1.12.1/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/responsive/2.3.0/js/dataTables.responsive.min.js"></script>
+    <script src="https://cdn.datatables.net/1.12.1/js/dataTables.bootstrap5.min.js"></script>
 
-<script>
-    function FooterHeight() {
-        const targetHeight = 500; // total desired height for tbody + tfoot combined
-        const $tbody = $('#itemTableBody');
-        const $footerRow = $('table.item-table tfoot tr');
+    <script>
+        function FooterHeight() {
+            const targetHeight = 500; // total desired height for tbody + tfoot combined
+            const $tbody = $('#itemTableBody');
+            const $footerRow = $('table.item-table tfoot tr');
 
-        const tbodyHeight = $tbody.outerHeight();
-        const remaining = Math.max(targetHeight - tbodyHeight, 0);
+            const tbodyHeight = $tbody.outerHeight();
+            const remaining = Math.max(targetHeight - tbodyHeight, 0);
 
-        $footerRow.css('height', remaining + 'px');
-    }
-    var serializedTable;
-    let serialized_table_data = [];
-    let current_row_no = 0;
+            $footerRow.css('height', remaining + 'px');
+        }
+        var serializedTable;
+        let serialized_table_data = [];
+        let current_row_no = 0;
 
-    function printPdf(url) {
-        let iframe = document.getElementById('print-pdf-iframe');
-        if (!iframe) {
-            iframe = document.createElement('iframe');
-            iframe.id = 'print-pdf-iframe';
-            iframe.style.display = 'none';
-            document.body.appendChild(iframe);
+        let rs_itemized_data = []; //para makuha data sa table
+
+        function printPdf(url) {
+            let iframe = document.getElementById('print-pdf-iframe');
+            if (!iframe) {
+                iframe = document.createElement('iframe');
+                iframe.id = 'print-pdf-iframe';
+                iframe.style.display = 'none';
+                document.body.appendChild(iframe);
+            }
+
+            iframe.src = url;
+            iframe.onload = function() {
+                iframe.contentWindow.focus();
+                iframe.contentWindow.print();
+            };
         }
 
-        iframe.src = url;
-        iframe.onload = function() {
-            iframe.contentWindow.focus();
-            iframe.contentWindow.print();
-        };
-    }
-
-    function initMcodeSelect($el) {
-        $el.select2({
-            minimumInputLength: 1,
-            dropdownParent: $el.closest('td'),
-            ajax: {
-                url: '/api/dlist/search',
-                dataType: 'json',
-                delay: 250,
-                data: params => ({
-                    q: params.term
-                }),
-                processResults: data => ({
-                    results: data.results
-                })
-            }
-        });
-
-        $el.on('select2:select', function(e) {
-            var data = e.params.data;
-            var $row = $(this).closest('tr');
-
-            $row.find('.mcode_display').text(data.text).attr('title', data.text);
-            $row.find('.d-model-name').val(data.model_name ?? '');
-            $row.find('.d-free-guide').val(data.free_guide ?? '');
-            $row.find('.d-srp').val(data.srp ?? '');
-            $row.find('.d-lc').val(data.lc ?? '');
-            $row.find('.d-wa').val(data.wa ?? '');
-            $row.find('.d-ap').val(data.ap ?? '');
-            // d-qty is user-entered, don't touch it here
-        });
-
-        $el.on('select2:clear', function() {
-            var $row = $(this).closest('tr');
-            $row.find('.mcode_display').text('').attr('title', '');
-            $row.find('.d-model-name, .d-free-guide, .d-srp, .d-lc, .d-wa, .d-ap').val('');
-            // leave d-qty as-is when cleared too, since it's the user's own input
-        });
-    }
-    // initial row
-    initMcodeSelect($('.mcode_select'));
-
-    $(document).ready(function() {
-        $('#tdate').val(new Date().toISOString().split('T')[0]);
-        FooterHeight();
-    });
-
-    $(document).on('change', '#rs_no', function() {
-        var rs_no = $('#rs_no').val();
-
-        $.ajax({
-            url: "{{ route('get_rs_data') }}",
-            type: "POST",
-            data: {
-                _token: "{{ csrf_token() }}",
-                rs_no: rs_no,
-            },
-            success: function(response) {
-                $('#source').val(response.rs_data.source);
-                $('#destination').val(response.rs_data.destination);
-                $('#doc_ref').val('RS#' + rs_no);
-                $('#approved_by').val(response.rs_data.approved_by);
-                $('#picked_by').val(response.rs_data.picked_by);
-
-                // Clear existing rows first
-                $('#itemTableBody').empty();
-
-                // Loop through items and build rows
-                $.each(response.rs_itemized, function(index, item) {
-                    const row = `
-                    <tr>
-                        <td class="row_no">${index + 1}</td>
-                        <td><input type="number" class="form-control form-control-sm border-0 d-free-guide" value="${item.box_no ?? ''}" readonly></td>
-                        <td>
-                            <div class="d-flex justify-content-between align-items-center">
-                                <span class="mcode_display text-truncate" style="max-width:150px;">${item.mcode}</span>
-                            </div>
-                        </td>
-                        <td><input type="text" class="form-control form-control-sm border-0 d-model-name" value="${item.model_name ?? ''}" readonly></td>
-                        <td><input type="text" class="form-control form-control-sm border-0 d-free-guide" value="${item.free_guide ?? ''}" readonly></td>
-                        <td><input type="text" class="form-control form-control-sm border-0 d-qty" value="${item.qty ?? ''}"></td>
-                        <td><input type="text" class="form-control form-control-sm border-0 d-fqty" value="${item.final_qty ?? ''}"></td>
-                        <td><input type="text" class="form-control form-control-sm border-0 d-srp" value="${item.unit_price ?? ''}" readonly></td>
-                        <td>
-                            <button type="button" class="btn btn-sm btn-outline-dark btn-view-sn" data-mcode="${item.mcode}">SerialNo</button>
-                        </td>
-                    </tr>
-                `;
-
-                    $('#itemTableBody').append(row);
-                    FooterHeight();
-                });
-
-            },
-            error: function(xhr) {
-                console.error('Save failed:', xhr.responseText);
-            }
-        })
-    });
-
-    $(document).on('click', '#print_ts_btn', function() {
-        var ts_no = $('#ts_no').text();
-        var rs_no = $('#rs_no').val();
-        var tdate = $('#tdate').val();
-        var prepared_by = $('#prepared_by').val();
-        var approved_by = $('#approved_by').val();
-        var picked_by = $('#picked_by').val();
-        var released_by = $('#released_by').val();
-        var checked_by = $('#checked_by').val();
-        var delivered_by = $('#delivered_by').val()
-        var received_by = $('#received_by').val();
-
-        $.ajax({
-            url: "{{ route('print_ts') }}",
-            type: "POST",
-            data: {
-                ts_no: ts_no,
-                rs_no: rs_no,
-                tdate: tdate,
-                prepared_by: prepared_by,
-                approved_by: approved_by,
-                picked_by: picked_by,
-                released_by: released_by,
-                checked_by: checked_by,
-                delivered_by: delivered_by,
-                received_by: received_by,
-                _token: "{{ csrf_token() }}"
-            },
-            success: function(response) {
-
-                if (response.success) {
-                    printPdf(response.url);
-                } else {
-                    alert('Failed to generate PDF.');
+        function initMcodeSelect($el) {
+            $el.select2({
+                minimumInputLength: 1,
+                dropdownParent: $el.closest('td'),
+                ajax: {
+                    url: '/api/dlist/search',
+                    dataType: 'json',
+                    delay: 250,
+                    data: params => ({
+                        q: params.term
+                    }),
+                    processResults: data => ({
+                        results: data.results
+                    })
                 }
-                // e.g. alert('Requisition saved successfully!');
-            },
-            error: function(xhr) {
-                console.log("asd");
-            }
-        });
-    });
+            });
 
-    $(document).on('click', '.btn-view-sn', function() {
-        var mcode = $(this).data('mcode');
-        var rs_no = $('#rs_no').val();
+            $el.on('select2:select', function(e) {
+                var data = e.params.data;
+                var $row = $(this).closest('tr');
 
+                $row.find('.mcode_display').text(data.text).attr('title', data.text);
+                $row.find('.d-model-name').val(data.model_name ?? '');
+                $row.find('.d-free-guide').val(data.free_guide ?? '');
+                $row.find('.d-srp').val(data.srp ?? '');
+                $row.find('.d-lc').val(data.lc ?? '');
+                $row.find('.d-wa').val(data.wa ?? '');
+                $row.find('.d-ap').val(data.ap ?? '');
+                // d-qty is user-entered, don't touch it here
+            });
 
-
-        if ($.fn.DataTable.isDataTable('#rs_serialized_table')) {
-            $('#rs_serialized_table').DataTable().destroy();
+            $el.on('select2:clear', function() {
+                var $row = $(this).closest('tr');
+                $row.find('.mcode_display').text('').attr('title', '');
+                $row.find('.d-model-name, .d-free-guide, .d-srp, .d-lc, .d-wa, .d-ap').val('');
+                // leave d-qty as-is when cleared too, since it's the user's own input
+            });
         }
+        // initial row
+        initMcodeSelect($('.mcode_select'));
 
+        $(document).ready(function() {
+            $('#tdate').val(new Date().toISOString().split('T')[0]);
+            FooterHeight();
+        });
 
+        $(document).on('change', '#rs_no', function() {
+            var rs_no = $('#rs_no').val();
 
-        $('#rs_serialized_table').DataTable({
-            destroy: true,
-            serverSide: false,
-            processing: false,
-            responsive: true,
-
-            ajax: {
-                url: "/display_serialized_items",
-                type: "GET",
+            $.ajax({
+                url: "{{ route('get_rs_data') }}",
+                type: "POST",
                 data: {
+                    _token: "{{ csrf_token() }}",
                     rs_no: rs_no,
-                    mcode: mcode
-                }
-            },
+                },
+                success: function(response) {
+                    $('#source').val(response.rs_data.source);
+                    $('#destination').val(response.rs_data.destination);
+                    $('#doc_ref').val('RS#' + rs_no);
+                    $('#approved_by').val(response.approved_by.name);
+                    // $('#picked_by').val(response.rs_data.picked_by);
+                    $('#prepared_by').val(response.prep_by.name);
 
-            columns: [{
-                    data: 'id'
+                    // Clear existing rows first
+                    $('#itemTableBody').empty();
+
+
+
+                    // Loop through items and build rows
+                    $.each(response.rs_itemized, function(index, item) {
+                        const row = `
+                            <tr>
+                                <td class="row_no">${index + 1}</td>
+                                <td><input type="number" class="form-control form-control-sm border-0 d-free-guide" value="${item.box_no ?? ''}" readonly></td>
+                                <td>
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="mcode_display text-truncate" style="max-width:150px;">${item.mcode}</span>
+                                    </div>
+                                </td>
+                                <td><input type="text" class="form-control form-control-sm border-0 d-model-name" value="${item.model_name ?? ''}" readonly></td>
+                                <td><input type="text" class="form-control form-control-sm border-0 d-free-guide" value="${item.free_guide ?? ''}" readonly></td>
+                                <td><input type="text" class="form-control form-control-sm border-0 d-qty" value="${item.qty ?? ''}"></td>
+                                <td><input type="text" class="form-control form-control-sm border-0 d-fqty" value="${item.final_qty ?? ''}"></td>
+                                <td><input type="text" class="form-control form-control-sm border-0 d-srp" value="${item.unit_price ?? ''}" readonly></td>
+                                <td>
+                                    <button type="button" class="btn btn-sm btn-outline-dark btn-view-sn" data-mcode="${item.mcode}">SerialNo</button>
+                                </td>
+                            </tr>
+                        `;
+
+                        $('#itemTableBody').append(row);
+                        FooterHeight();
+                    });
+
+                    rs_itemized_data = response.rs_itemized;
+
                 },
-                {
-                    data: 'mcode'
-                },
-                {
-                    data: 'serial_number'
-                },
-            ],
+                error: function(xhr) {
+                    console.error('Save failed:', xhr.responseText);
+                }
+            })
         });
 
+        $(document).on('click', '#print_ts_btn', function() {
+            var ts_no = $('#ts_no').text();
+            var rs_no = $('#rs_no').val();
+            var tdate = $('#tdate').val();
+            var prepared_by = $('#prepared_by').val();
+            var approved_by = $('#approved_by').val();
+            var picked_by = $('#picked_by').val();
+            var released_by = $('#released_by').val();
+            var checked_by = $('#checked_by').val();
+            var delivered_by = $('#delivered_by').val()
+            var received_by = $('#received_by').val();
 
-        $('#rs_serialized_modal').modal('show');
+            $.ajax({
+                url: "{{ route('print_ts') }}",
+                type: "POST",
+                data: {
+                    ts_no: ts_no,
+                    rs_no: rs_no,
+                    tdate: tdate,
+                    prepared_by: prepared_by,
+                    approved_by: approved_by,
+                    picked_by: picked_by,
+                    released_by: released_by,
+                    checked_by: checked_by,
+                    delivered_by: delivered_by,
+                    received_by: received_by,
+                    _token: "{{ csrf_token() }}"
+                },
+                success: function(response) {
 
-    })
-</script>
+                    if (response.success) {
+                        printPdf(response.url);
+                    } else {
+                        alert('Failed to generate PDF.');
+                    }
+                    // e.g. alert('Requisition saved successfully!');
+                },
+                error: function(xhr) {
+                    console.log("asd");
+                }
+            });
+        });
+
+        $(document).on('click', '.btn-view-sn', function() {
+            var mcode = $(this).data('mcode');
+            var rs_no = $('#rs_no').val();
+
+
+
+            if ($.fn.DataTable.isDataTable('#rs_serialized_table')) {
+                $('#rs_serialized_table').DataTable().destroy();
+            }
+
+
+
+            $('#rs_serialized_table').DataTable({
+                destroy: true,
+                serverSide: false,
+                processing: false,
+                responsive: true,
+
+                ajax: {
+                    url: "/display_serialized_items",
+                    type: "GET",
+                    data: {
+                        rs_no: rs_no,
+                        mcode: mcode
+                    }
+                },
+
+                columns: [{
+                        data: 'id'
+                    },
+                    {
+                        data: 'mcode'
+                    },
+                    {
+                        data: 'serial_number'
+                    },
+                ],
+            });
+
+
+            $('#rs_serialized_modal').modal('show');
+
+        })
+
+        $(document).on('click', '#save_intransit_btn', function() {
+            // alert();
+            console.log(rs_itemized_data);
+
+            $.each(rs_itemized_data, function(index, item) {
+                console.log('RS No:', item.rs_no);
+                console.log('MCode:', item.mcode);
+                console.log('Model:', item.model_name);
+                console.log('Quantity:', item.qty);
+                console.log('Final Quantity:', item.final_qty);
+                console.log('Unit Price:', item.unit_price);
+            });
+
+        
+
+
+        })
+    </script>
 @endsection

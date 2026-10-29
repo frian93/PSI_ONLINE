@@ -18,10 +18,12 @@ return new class extends Migration
             $table->integer('doc_id')->nullable();
             $table->string('doc_ref')->nullable();
             $table->string('remarks')->nullable();
-            $table->string('status')->nullable();
+            $table->string('break_status')->nullable();
             $table->string('prepared_by')->nullable();
             $table->string('approved_by')->nullable();
             $table->string('released_by')->nullable();
+            $table->string('status')->default(1);
+
             $table->timestamps();
         });
     }

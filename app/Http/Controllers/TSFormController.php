@@ -7,6 +7,7 @@ use App\Models\Branches;
 use App\Models\RS_Itemized;
 use App\Models\RS_Serialized;
 use App\Models\RS_Summary;
+use App\Models\User;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 use Illuminate\Http\Request;
@@ -26,10 +27,15 @@ class TSFormController extends Controller
     //
     public function show_tsform()
     {
-        $rs_no = RS_Summary::select('rs_no')->where('status', 'For TS')->get();
-        return view('ts_form', [
-            'rs_no' => $rs_no,
-        ]);
+        $rs_no = RS_Summary::select('rs_no')->where('rs_status', 'For TS')->get();
+        $warehouse_emp = User::where('status', '1')
+            ->where('role', '4')
+            ->get();
+        // return view('ts_form', [
+        //     'rs_no' => $rs_no,
+        // ]);
+
+        return view('ts_form', compact(['rs_no', 'warehouse_emp']));
     }
 
     public function get_rs_data(Request $request)
@@ -38,10 +44,24 @@ class TSFormController extends Controller
         $rs_summary = RS_Summary::where('rs_no', $rs_no)->first();
         $rs_itemized = RS_Itemized::where('rs_no', $rs_no)->get();
 
+        // dd($rs_summary);
+        $prep_id = $rs_summary->prepared_by;
+        $prep_by = User::where('id', $prep_id)->first();
+
+        $approved_id = $rs_summary->approved_by;
+        $approved_by = User::where('id', $approved_id)->first();
+
+        $picker_id = $rs_summary->picked_by;
+        $picked_by = User::where('id', $picker_id)->first();
+        // dd($approved_by);
 
         return response()->json([
             'rs_data' => $rs_summary,
-            'rs_itemized' => $rs_itemized
+            'rs_itemized' => $rs_itemized,
+            'prep_by' => $prep_by,
+            'approved_by' =>  $approved_by,
+            'picked_by' =>  $picked_by,
+
         ]);
     }
 

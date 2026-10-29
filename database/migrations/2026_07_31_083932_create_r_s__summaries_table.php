@@ -25,6 +25,7 @@ return new class extends Migration
             $table->string('coor')->nullable();
             $table->string('reference')->nullable();
             $table->string('rs_status')->nullable();
+            $table->string('prepared_by')->nullable();
             $table->string('approved_by')->nullable();
             $table->string('cnc_approved_by')->nullable();
             $table->string('picked_by')->nullable();

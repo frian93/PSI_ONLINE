@@ -16,7 +16,7 @@ return new class extends Migration
             $table->string('actual_pass')->after('email')->nullable();
             $table->string('branch')->nullable();
             $table->string('position')->nullable();
-            $table->string('status')->nullable();
+            $table->string('status')->default(1);
         });
     }
 

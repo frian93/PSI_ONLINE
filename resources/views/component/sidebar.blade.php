@@ -181,7 +181,7 @@
 
 
 
-        <li class="nav-item">
+        {{-- <li class="nav-item">
             <a href="#" class="nav-link d-flex align-items-center" data-bs-toggle="collapse"
                 data-bs-target="#rsfortsGroup" aria-controls="rsfortsGroup">
                 <i class="bi bi-file-text-fill"></i>
@@ -201,9 +201,9 @@
                     </li>
                 </ul>
             </div>
-        </li>
+        </li> --}}
 
-        <li class="nav-item">
+        {{-- <li class="nav-item">
             <a href="#" class="nav-link d-flex align-items-center" data-bs-toggle="collapse"
                 data-bs-target="#rsforsiGroup" aria-controls="rsforsiGroup">
                 <i class="bi bi-file-text-fill"></i>
@@ -215,13 +215,13 @@
                     <li class="nav-item">
                         <a href="" class="nav-link"><i class="bi bi-file-earmark-text"></i><span
                                 class="link-text">Sales Invoice Form</span></a>
-                        {{-- 1. printing details in SI --}}
-                        {{-- 2. then automatically input the details in dscrr --}}
+                        // TODO: 1. printing details in SI
+                        // TODO: 2. then automatically input the details in dscrr
                     </li>
 
 
                 </ul>
             </div>
-        </li>
+        </li> --}}
     </ul>
 </nav>
