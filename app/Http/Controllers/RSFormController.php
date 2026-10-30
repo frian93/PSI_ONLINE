@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ApproverLookup;
+use App\Models\ApproverProcess;
 use App\Models\BillPTMP;
 use App\Models\Branches;
 use App\Models\Dlist;
@@ -10,6 +12,7 @@ use App\Models\RS_Summary;
 use App\Models\Serialized;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class RSFormController extends Controller
 {
@@ -17,6 +20,7 @@ class RSFormController extends Controller
     public function show_rsform()
     {
         $branches = Branches::select('branch_name', 'branch_desc')->where('status', 'Open')->get();
+
 
         // SELECT branch_name, branch_desc FROM branches WHERE status = 'Open';
         // $last = RS_Summary::latest('rs_no')->first();
@@ -27,10 +31,11 @@ class RSFormController extends Controller
         //     $rs_no = str_pad($last->rs_no + 1, 6, '0', STR_PAD_LEFT);
         // }
 
-        return view('rs_form', [
-            'branches' => $branches,
-            // 'rs_no' => $rs_no
-        ]);
+        // return view('rs_form', [
+        //     'branches' => $branches,
+        //     // 'rs_no' => $rs_no
+        // ]);
+        return view('rs_form', compact(['branches']));
     }
 
     public function get_next_rs_no()
@@ -87,7 +92,7 @@ class RSFormController extends Controller
             ]);
 
         return response()->json([
-            'results' => $results->map(fn($d) => [
+            'results' => $results->map(fn ($d) => [
                 'id'     => $d->prod_c,
                 'text'   => $d->prod_c, // <-- THIS FIXES THE BLANK OPTIONS
                 'prod_c' => $d->prod_c,
@@ -101,47 +106,110 @@ class RSFormController extends Controller
         ]);
     }
 
-
     public function save_rs_data(Request $request)
     {
-        $rs_itemized = collect($request->items)->map(function ($item) use ($request) {
-            return [
-                'box_no'      => $item['box_no'] ?? null,
-                'rs_no'       => $request->summary['rs_no'],
-                'mcode'       => $item['mcode'],
-                'model_name'  => $item['model_name'] ?? null,
-                'free_guide'  => $item['free_guide'] ?? null,
-                'qty'         => $item['qty'],
-                'final_qty'   => $item['final_qty'] ?? null,
-                'unit_price'  => str_replace(',', '', $item['unit_price']) ?? 0.00,
-                'srp'         => str_replace(',', '', $item['srp']),
-                'lc'          => str_replace(',', '', $item['lc']),
-                'wa'          => str_replace(',', '', $item['wa']),
-                'ap'          => '0.00',
-                'created_at'  => now(),
-                'updated_at'  => now(),
-            ];
-        })->toArray();
+        $rs_no = $request->summary['rs_no'];
+        $rs_type = $request->summary['rs_type'];
 
-        RS_Itemized::insert($rs_itemized);
+        // dd($request->all());
 
-        RS_Summary::create([
-            'rs_no' => $request->summary['rs_no'],
-            'tdate' => $request->summary['date'],
-            'source' => $request->summary['source'],
-            'destination' => $request->summary['destination'],
-            'rs_type' => $request->summary['rs_type'],
-            'discount' => $request->summary['discount'],
-            'terms' => $request->summary['terms'],
-            'address' => $request->summary['address'],
-            'buyer_code' => $request->summary['buyer_code'],
-            'customer_name' => $request->summary['customer_name'],
-            'coor' => $request->summary['coor'],
-            'reference' => $request->summary['reference'],
-            'rs_status' => 'For Approval',
-            'prepared_by' => Auth::id()
-        ]);
+        // 1. Check if approver lookup exists
+        $approver_lookup = ApproverLookup::where('requestor_id', Auth::id())
+            ->where('status', '1')
+            ->orderByRaw('CAST(approver_sequence AS UNSIGNED) ASC')
+            ->get();
+
+        // 2. Stop if no approver is configured
+        if ($approver_lookup->isEmpty()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No approver found. Please configure your approver sequence first.'
+            ], 422);
+        }
+
+        DB::beginTransaction();
+
+        try {
+
+
+
+            // 5. Prepare RS itemized records
+            $rs_itemized = collect($request->items)->map(function ($item) use ($rs_no) {
+                return [
+                    'box_no'      => $item['box_no'] ?? null,
+                    'rs_no'       => $rs_no,
+                    'mcode'       => $item['mcode'],
+                    'model_name'  => $item['model_name'] ?? null,
+                    'free_guide'  => $item['free_guide'] ?? null,
+                    'qty'         => $item['qty'],
+                    'final_qty'   => $item['final_qty'] ?? null,
+                    'unit_price'  => str_replace(',', '', $item['unit_price'] ?? '0'),
+                    'srp'         => str_replace(',', '', $item['srp'] ?? '0'),
+                    'lc'          => str_replace(',', '', $item['lc'] ?? '0'),
+                    'wa'          => str_replace(',', '', $item['wa'] ?? '0'),
+                    'ap'          => '0.00',
+                    'created_at'  => now(),
+                    'updated_at'  => now(),
+                ];
+            })->toArray();
+
+            RS_Itemized::insert($rs_itemized);
+
+            // 6. Insert RS summary
+            $rs_summary =   RS_Summary::create([
+                'rs_no'         => $rs_no,
+                'tdate'         => $request->summary['date'],
+                'source'        => $request->summary['source'],
+                'destination'   => $request->summary['destination'],
+                'rs_type'       => $rs_type,
+                'discount'      => $request->summary['discount'],
+                'terms'         => $request->summary['terms'],
+                'address'       => $request->summary['address'],
+                'buyer_code'    => $request->summary['buyer_code'],
+                'customer_name' => $request->summary['customer_name'],
+                'coor'          => Auth::id(),
+                'reference'     => $request->summary['reference'],
+                'rs_status'     => 'For Approval',
+            ]);
+
+            $rs_summary_id = $rs_summary->id;
+
+            // 3. Prepare approver process records
+            $approver_process = $approver_lookup->map(function ($item) use ($rs_no, $rs_type, $rs_summary_id) {
+                return [
+                    'requestor_id'      => $item->requestor_id,
+                    'approver_id'       => $item->approver_id,
+                    'approver_sequence' => $item->approver_sequence,
+                    'request_id'        =>   $rs_summary_id,
+                    'request_type'      => $rs_type,
+                    'approver_status'   => 'pending',
+                    'date_process'      => null,
+                    'status'            => '1',
+                    'created_at'        => now(),
+                    'updated_at'        => now(),
+                ];
+            })->toArray();
+
+            // 4. Insert approver process
+            ApproverProcess::insert($approver_process);
+
+            DB::commit();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'RS successfully saved.'
+            ]);
+        } catch (\Exception $e) {
+
+            DB::rollBack();
+
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage()
+            ], 500);
+        }
     }
+
 
     public function check_bundle(Request $request)
     {

@@ -102,11 +102,15 @@ Route::get('/show_rssummary', [RSSummaryController::class, 'show_rssummary'])->n
 Route::get('/display_rs_summary', [RSSummaryController::class, 'display_rs_summary'])->name('display_rs_summary');
 Route::get('/display_rs_items/{rs_no}', [RSSummaryController::class, 'display_rs_items'])->name('display_rs_items');
 Route::post('/approve_rs', [RSSummaryController::class, 'approve_rs'])->name('approve_rs');
+Route::post('/check-approver', [RSSummaryController::class, 'check_approver'])
+    ->name('check_approver');
 
 Route::get('/show_tsform', [TSFormController::class, 'show_tsform'])->name('show_tsform');
 Route::post('/get_rs_data', [TSFormController::class, 'get_rs_data'])->name('get_rs_data');
 Route::post('/print_ts', [TSFormController::class, 'print_ts'])->name('print_ts');
 Route::get('/display_serialized_items', [TSFormController::class, 'display_serialized_items'])->name('display_serialized_items');
+Route::post('/save_intransit_ts', [TSFormController::class, 'save_intransit_ts'])->name('save_intransit_ts');
+
 
 Route::get('/show_picker_form_page', [PickingController::class, 'show_picker_form_page'])->name('show_picker_form_page');
 Route::post('/get_rs_data_for_picking', [PickingController::class, 'get_rs_data_for_picking'])->name('get_rs_data_for_picking');
@@ -129,8 +133,3 @@ Route::get('/get_serialized_items/{rs_no}', [ReleasingController::class, 'get_se
 
 Route::get('/show_arrival_page', [ArrivalController::class, 'show_arrival_page'])->name('show_arrival_page');
 Route::post('/get_po_data', [ArrivalController::class, 'get_po_data'])->name('get_po_data');
-
-
-
-
-

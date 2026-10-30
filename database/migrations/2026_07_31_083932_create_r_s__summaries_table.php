@@ -26,13 +26,13 @@ return new class extends Migration
             $table->string('reference')->nullable();
             $table->string('rs_status')->nullable();
             $table->string('prepared_by')->nullable();
-            $table->string('approved_by')->nullable();
-            $table->string('cnc_approved_by')->nullable();
-            $table->string('picked_by')->nullable();
-            $table->string('checked_by')->nullable();
-            $table->string('released_by')->nullable();
-            $table->string('deliver_by')->nullable();
-            $table->string('received_by')->nullable();
+            // $table->string('approved_by')->nullable();
+            // $table->string('cnc_approved_by')->nullable();
+            // $table->string('picked_by')->nullable();
+            // $table->string('checked_by')->nullable();
+            // $table->string('released_by')->nullable();
+            // $table->string('deliver_by')->nullable();
+            // $table->string('received_by')->nullable(); //sineperate ko ng table para may lookup at process ng approver history
             $table->string('status')->default(1);
             $table->timestamps();
         });

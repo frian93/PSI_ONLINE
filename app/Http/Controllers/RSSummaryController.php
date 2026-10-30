@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ApproverProcess;
 use App\Models\RS_Itemized;
 use App\Models\RS_Summary;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Yajra\DataTables\Facades\DataTables;
+
 
 class RSSummaryController extends Controller
 {
@@ -14,6 +16,45 @@ class RSSummaryController extends Controller
     public function show_rssummary()
     {
         return view('rs_summary');
+    }
+
+    public function check_approver(Request $request)
+    {
+        $request_id = $request->request_id;
+
+        // dd($request->all());
+        // dd($request->request_id);
+
+        $approver = ApproverProcess::where('status', '1')
+            ->where('approver_status', 'pending')
+            ->where('approver_id', Auth::id())
+            ->where('request_id', $request_id)
+            ->get()
+            ->map(function ($item) {
+
+                $previous_pending = ApproverProcess::where('request_id', $item->request_id)
+                    ->where('request_type', $item->request_type)
+                    ->where('status', '1')
+                    ->whereRaw('CAST(approver_sequence AS UNSIGNED) < ?', [
+                        $item->approver_sequence
+                    ])
+                    ->where(function ($query) {
+                        $query->whereNull('approver_status')
+                            ->orWhereRaw('LOWER(approver_status) != ?', ['approved']);
+                    })
+                    ->exists();
+
+                $item->can_approve = $previous_pending ? 0 : 1;
+
+                return $item;
+            });
+
+        $can_approve = $approver->contains('can_approve', 1) ? 1 : 0;
+
+        return response()->json([
+            'request_id' => $request_id,
+            'can_approve' => $can_approve
+        ]);
     }
 
     public function display_rs_summary()
@@ -40,6 +81,7 @@ class RSSummaryController extends Controller
             ->addColumn('details', function ($row) {
                 $rs_summary = RS_Summary::where('rs_no', $row->rs_no)->first();
                 return '<center><button type="button" class="btn btn-outline-dark btn_itemized btn-sm"  
+                data-rs_id = "' . $row->id . '"   
                 data-rs_no = "' . $row->rs_no . '"   
                 data-tdate = "' . $rs_summary->tdate . '"    
                 data-source = "' . $rs_summary->source . '"   
@@ -98,6 +140,8 @@ class RSSummaryController extends Controller
         // dd($request->all());
         // return;
         $rs_no = $request->rs_no;
+        $rs_id = $request->rs_id;
+        $rs_type = $request->rs_type;
         $approver  = $request->approver;
 
         $get_rs = RS_Summary::where('rs_no', $rs_no)->first();
@@ -105,9 +149,18 @@ class RSSummaryController extends Controller
             // 'rs_status' => 'For Picking',
             // 'approved_by' => $approver
             //frian update
-            'rs_status' => 'For TS',
-            'approved_by' => Auth::id()
+            'rs_status' => 'For ' .  $rs_type,
+            // 'approved_by' => Auth::id()
 
         ]);
+
+        ApproverProcess::where('status', '1')
+            ->where('request_id', $rs_id)
+            ->where('approver_id', Auth::id())
+            ->where('request_type', $rs_type)
+            ->update([
+                'approver_status' => 'approved',
+                'date_process' => now('Asia/Manila')
+            ]);
     }
 }

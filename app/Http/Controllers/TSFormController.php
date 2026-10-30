@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\ApproverLookup;
+use App\Models\ApproverProcess;
 use App\Models\Branches;
 use App\Models\RS_Itemized;
 use App\Models\RS_Serialized;
@@ -12,6 +14,7 @@ use Dompdf\Dompdf;
 use Dompdf\Options;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Mpdf\Mpdf;
@@ -44,7 +47,7 @@ class TSFormController extends Controller
         $rs_summary = RS_Summary::where('rs_no', $rs_no)->first();
         $rs_itemized = RS_Itemized::where('rs_no', $rs_no)->get();
 
-        // dd($rs_summary);
+        // dd($rs_summary->id);
         $prep_id = $rs_summary->prepared_by;
         $prep_by = User::where('id', $prep_id)->first();
 
@@ -54,6 +57,16 @@ class TSFormController extends Controller
         $picker_id = $rs_summary->picked_by;
         $picked_by = User::where('id', $picker_id)->first();
         // dd($approved_by);
+        $prepared_by_details = User::where('status', '1')
+            ->where('id', Auth::id())
+            ->first();
+
+        $approver_id = ApproverProcess::where('status', '1')
+            ->where('approver_status', 'approved')
+            ->where('request_id', $rs_summary->id)
+            ->where('request_type', 'TS')->first();
+
+        $approver_details = User::where('id', $approver_id->approver_id)->first();
 
         return response()->json([
             'rs_data' => $rs_summary,
@@ -61,6 +74,8 @@ class TSFormController extends Controller
             'prep_by' => $prep_by,
             'approved_by' =>  $approved_by,
             'picked_by' =>  $picked_by,
+            'prepared_by_details' => $prepared_by_details,
+            'approver_details' => $approver_details
 
         ]);
     }
@@ -290,4 +305,9 @@ class TSFormController extends Controller
     //         'Cache-Control' => 'no-store, no-cache, must-revalidate',
     //     ]);
     // }
+
+    public function save_intransit_ts(Request $request)
+    {
+        dd($request->all());
+    }
 }

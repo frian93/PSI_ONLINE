@@ -113,10 +113,10 @@
         }
 
         /*
-                                                                                                        .select2-container .select2-dropdown {
-                                                                                                            left: auto !important;
-                                                                                                            right: 0 !important;
-                                                                                                        } */
+                                                                                                                                            .select2-container .select2-dropdown {
+                                                                                                                                                left: auto !important;
+                                                                                                                                                right: 0 !important;
+                                                                                                                                            } */
 
         .select2-container--default .select2-search--dropdown .select2-search__field {
             border: 1px solid #ced4da;
@@ -205,9 +205,9 @@
                 <input type="text" class="form-control" id="remarks">
             </div>
             <!-- <div class="row-field">
-                                                                                                            <label for="address">Address:</label>
-                                                                                                            <input type="text" class="form-control" id="address">
-                                                                                                        </div> -->
+                                                                                                                                                <label for="address">Address:</label>
+                                                                                                                                                <input type="text" class="form-control" id="address">
+                                                                                                                                            </div> -->
         </div>
 
         <!-- Column 3 -->
@@ -215,11 +215,13 @@
             <div class="row-field">
                 <label for="buyercode">Prepared By:</label>
                 <input type="text" class="form-control" id="prepared_by" readonly>
+                <input type="text" class="form-control" id="prepared_by_id" hidden>
             </div>
 
             <div class="row-field">
                 <label for="coor">Approved By:</label>
                 <input type="text" class="form-control" id="approved_by" readonly>
+                <input type="text" class="form-control" id="approved_by_id" hidden>
             </div>
             {{-- dropdown --}}
             {{-- <div class="row-field">
@@ -486,9 +488,18 @@
                     $('#source').val(response.rs_data.source);
                     $('#destination').val(response.rs_data.destination);
                     $('#doc_ref').val('RS#' + rs_no);
-                    $('#approved_by').val(response.approved_by.name);
+                    // $('#approved_by').val(response.approved_by.name);
                     // $('#picked_by').val(response.rs_data.picked_by);
-                    $('#prepared_by').val(response.prep_by.name);
+                    // $('#prepared_by').val(response.prep_by.name);
+                    $('#prepared_by').val(response.prepared_by_details.name);
+                    $('#prepared_by_id').val(response.prepared_by_details.id);
+                    $('#approved_by').val(response.approver_details.name);
+                    $('#approved_by_id').val(response.approver_details.id);
+
+
+                    // console.log(response.prepared_by_details.name);
+                    // return;
+
 
                     // Clear existing rows first
                     $('#itemTableBody').empty();
@@ -621,18 +632,47 @@
             // alert();
             console.log(rs_itemized_data);
 
-            $.each(rs_itemized_data, function(index, item) {
-                console.log('RS No:', item.rs_no);
-                console.log('MCode:', item.mcode);
-                console.log('Model:', item.model_name);
-                console.log('Quantity:', item.qty);
-                console.log('Final Quantity:', item.final_qty);
-                console.log('Unit Price:', item.unit_price);
+            // $.each(rs_itemized_data, function(index, item) {
+            //     console.log('RS No:', item.rs_no);
+            //     console.log('MCode:', item.mcode);
+            //     console.log('Model:', item.model_name);
+            //     console.log('Quantity:', item.qty);
+            //     console.log('Final Quantity:', item.final_qty);
+            //     console.log('Unit Price:', item.unit_price);
+            // });
+
+            let items = [];
+            $('#itemTableBody tr').each(function() {
+                let row = $(this);
+                items.push({
+                    box_no: row.find('td:eq(1) input').val(),
+                    mcode: row.find('.mcode_display').text().trim(),
+                    model_name: row.find('.d-model-name').val(),
+                    free_guide: row.find('td:eq(4) input').val(),
+                    qty: row.find('.d-qty').val(),
+                    final_qty: row.find('.d-fqty').val(),
+                    unit_price: row.find('.d-srp').val()
+                });
             });
 
-        
+
+            $.ajax({
+                url: "{{ route('save_intransit_ts') }}",
+                type: "POST",
+                data: {
+                    _token: "{{ csrf_token() }}",
+                    rs_itemized: items
+                },
+                success: function(response) {
+                    console.log('Saved successfully:', response);
+                    alert('Saved successfully!');
+                },
+                error: function(xhr) {
+                    console.error('Save failed:', xhr.responseText);
+                }
 
 
+            })
         })
     </script>
 @endsection

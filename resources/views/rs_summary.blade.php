@@ -152,23 +152,31 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body" style="padding-left: 30px !important;">
-                    <div class="d-flex align-items-center gap-2 me-3" id="approve_reject_wrapper">
-                        <span class="me-1 text-muted" style="font-size: 0.9rem;">Approve?</span>
-                        <button type="button"
-                            class="btn btn-success btn-sm rounded-circle d-flex align-items-center justify-content-center"
-                            id="rs_approve_btn" style="width: 32px; height: 32px;" title="Approve">
-                            <i class="bi bi-check-lg"></i>
-                        </button>
-                        <button type="button"
-                            class="btn btn-danger btn-sm rounded-circle d-flex align-items-center justify-content-center"
-                            id="rs_reject_btn" style="width: 32px; height: 32px;" title="Reject">
-                            <i class="bi bi-x-lg"></i>
-                        </button>
+
+                    <div id="approve_reject_wrapper">
+                        <div class="d-flex align-items-center gap-2 me-3" id="approve_reject_wrapper">
+                            <span class="me-1 text-muted" style="font-size: 0.9rem;">Approve?</span>
+                            <button type="button"
+                                class="btn btn-success btn-sm rounded-circle d-flex align-items-center justify-content-center"
+                                id="rs_approve_btn" style="width: 32px; height: 32px;" title="Approve">
+                                <i class="bi bi-check-lg"></i>
+                            </button>
+                            <button type="button"
+                                class="btn btn-danger btn-sm rounded-circle d-flex align-items-center justify-content-center"
+                                id="rs_reject_btn" style="width: 32px; height: 32px;" title="Reject">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
                     </div>
+
+
+
+
                     <br>
                     <div class="row">
                         <!-- Column 1 -->
                         <div class="col-md-4">
+                            <span class="fw-bold text-danger" id="rs_id" hidden></span>
                             <div class="row-field">
                                 <label>RS No:</label>
                                 <span class="fw-bold text-danger" id="rs_no"></span>
@@ -363,6 +371,7 @@
         });
 
         $(document).on('click', '.btn_itemized', function() {
+            var rs_id = $(this).data("rs_id");
             var rs_no = $(this).data("rs_no");
             var tdate = $(this).data('tdate');
             var source = $(this).data('source');
@@ -377,68 +386,95 @@
             var reference = $(this).data('reference');
             var status = $(this).data('status');
 
-            if (status != "For Approval") {
-                $('#approve_reject_wrapper').addClass('d-none');
-            } else {
-                $('#approve_reject_wrapper').removeClass('d-none');
-            }
+            // console.log(rs_id)
+            // return;
 
-
-            $('#rs_no').text(rs_no);
-
-            $('#rs_itemized_modal_label').text("RS#" + rs_no + " Details");
-            $('#tdate').val(tdate);
-            $('#source').val(source);
-            $('#destination').val(destination);
-            $('#rs_type').val(rs_type);
-            $('#discount').val(discount);
-            $('#terms').val(terms);
-            $('#address').val(address);
-            $('#buyer_code').val(buyer_code);
-            $('#customer_name').val(customer_name);
-            $('#coor').val(coor);
-            $('#reference').val(reference);
-
-
-            if ($.fn.DataTable.isDataTable('#rs_itemized_table')) {
-                $('#rs_itemized_table').DataTable().destroy();
-            }
-
-            $('#rs_itemized_table').DataTable({
-                destroy: true,
-                serverSide: false,
-                processing: false,
-                responsive: true,
-                ajax: {
-                    url: "/display_rs_items/" + rs_no,
-                    type: 'GET',
+            $.ajax({
+                url: "{{ route('check_approver') }}",
+                type: "POST",
+                data: {
+                    _token: "{{ csrf_token() }}",
+                    request_id: rs_id
                 },
-                columns: [{
-                        data: 'id'
-                    },
-                    {
-                        data: 'mcode'
-                    },
-                    {
-                        data: 'model_name'
-                    },
-                    {
-                        data: 'free_guide'
-                    },
-                    {
-                        data: 'qty'
-                    },
-                    {
-                        data: 'srp'
+                success: function(response) {
+                    console.log(response);
+
+                    if (response.can_approve == 1) {
+                        // console.log('You can approve this request');
+                        $('#approve_reject_wrapper').show();
+
+                    } else {
+                        // console.log('You cannot approve this request yet');
+                        $('#approve_reject_wrapper').hide();
                     }
-                ],
+
+                    $('#rs_id').text(rs_id);
+                    $('#rs_no').text(rs_no);
+                    $('#rs_itemized_modal_label').text("RS#" + rs_no + " Details");
+                    $('#tdate').val(tdate);
+                    $('#source').val(source);
+                    $('#destination').val(destination);
+                    $('#rs_type').val(rs_type);
+                    $('#discount').val(discount);
+                    $('#terms').val(terms);
+                    $('#address').val(address);
+                    $('#buyer_code').val(buyer_code);
+                    $('#customer_name').val(customer_name);
+                    $('#coor').val(coor);
+                    $('#reference').val(reference);
+
+
+                    if ($.fn.DataTable.isDataTable('#rs_itemized_table')) {
+                        $('#rs_itemized_table').DataTable().destroy();
+                    }
+
+                    $('#rs_itemized_table').DataTable({
+                        destroy: true,
+                        serverSide: false,
+                        processing: false,
+                        responsive: true,
+                        ajax: {
+                            url: "/display_rs_items/" + rs_no,
+                            type: 'GET',
+                        },
+                        columns: [{
+                                data: 'id'
+                            },
+                            {
+                                data: 'mcode'
+                            },
+                            {
+                                data: 'model_name'
+                            },
+                            {
+                                data: 'free_guide'
+                            },
+                            {
+                                data: 'qty'
+                            },
+                            {
+                                data: 'srp'
+                            }
+                        ],
+                    });
+
+                    $('#rs_itemized_modal').modal('show');
+                },
+                error: function(xhr) {
+                    console.error(xhr.responseText);
+                }
             });
 
-            $('#rs_itemized_modal').modal('show');
+
+
+
+
         });
 
         $(document).on('click', '#rs_approve_btn', function() {
+            var rs_id = $('#rs_id').text();
             var rs_no = $('#rs_no').text();
+            var rs_type = $('#rs_type').val();
             Swal.fire({
                 title: "Are you sure?",
                 text: "Press 'Yes' to proceed",
@@ -466,6 +502,8 @@
                         data: {
                             _token: "{{ csrf_token() }}",
                             rs_no: rs_no,
+                            rs_id: rs_id,
+                            rs_type: rs_type,
                             approver: "{{ Auth::user()->name }}"
                         },
                         success: function(response) {

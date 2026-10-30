@@ -74,11 +74,12 @@ class DatabaseSeeder extends Seeder
             ],
 
         ]);
-        
+
         $this->call([
             BranchSeeder::class,
             PositionSeeder::class,
             RolesSeeder::class,
+            ApproverLookupSeeder::class,
 
         ]);
     }
