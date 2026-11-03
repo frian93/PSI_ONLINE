@@ -35,6 +35,7 @@ class DatabaseSeeder extends Seeder
                 'actual_pass' => Crypt::encrypt('12333'),
                 'password' => Hash::make('12333'),
                 'role' => ('1'),
+                'status' => ('1'),
             ],
             [
                 'name' => 'Jean',
@@ -42,6 +43,7 @@ class DatabaseSeeder extends Seeder
                 'actual_pass' => Crypt::encrypt('12333'),
                 'password' => Hash::make('12333'),
                 'role' => ('3'),
+                'status' => ('1'),
             ],
             [
                 'name' => 'Management',
@@ -49,6 +51,7 @@ class DatabaseSeeder extends Seeder
                 'actual_pass' => Crypt::encrypt('12333'),
                 'password' => Hash::make('12333'),
                 'role' => ('2'),
+                'status' => ('1'),
             ],
 
             [
@@ -57,6 +60,7 @@ class DatabaseSeeder extends Seeder
                 'actual_pass' => Crypt::encrypt('12333'),
                 'password' => Hash::make('12333'),
                 'role' => ('4'),
+                'status' => ('1'),
             ],
             [
                 'name' => 'Warehouse man 2',
@@ -64,6 +68,7 @@ class DatabaseSeeder extends Seeder
                 'actual_pass' => Crypt::encrypt('12333'),
                 'password' => Hash::make('12333'),
                 'role' => ('4'),
+                'status' => ('1'),
             ],
             [
                 'name' => 'Warehouse man 3',
@@ -71,6 +76,7 @@ class DatabaseSeeder extends Seeder
                 'actual_pass' => Crypt::encrypt('12333'),
                 'password' => Hash::make('12333'),
                 'role' => ('4'),
+                'status' => ('1'),
             ],
 
         ]);

@@ -13,8 +13,19 @@ class RS_Itemized extends Model
 
 
 
-    public function serial_item(){
+    public function serial_item()
+    {
         return $this->hasMany(RS_Serialized::class, 'mcode', 'mcode');
     }
 
+
+    public function rs_serialized()
+    {
+        // return $this->hasMany(RS_Itemized::class, '');
+        return $this->hasMany(RS_Serialized::class, 'rs_id', 'rs_id')
+            ->whereColumn('rs_serialized.rs_no', 'rs_itemized.rs_no')
+            ->whereColumn('rs_serialized.mcode', 'rs_itemized.mcode')
+            ->whereColumn('rs_serialized.status', '1')
+        ;
+    }
 }

@@ -113,10 +113,10 @@
         }
 
         /*
-                                                                                                                                            .select2-container .select2-dropdown {
-                                                                                                                                                left: auto !important;
-                                                                                                                                                right: 0 !important;
-                                                                                                                                            } */
+                                                                                                                                                                                                                                                        .select2-container .select2-dropdown {
+                                                                                                                                                                                                                                                            left: auto !important;
+                                                                                                                                                                                                                                                            right: 0 !important;
+                                                                                                                                                                                                                                                        } */
 
         .select2-container--default .select2-search--dropdown .select2-search__field {
             border: 1px solid #ced4da;
@@ -205,9 +205,9 @@
                 <input type="text" class="form-control" id="remarks">
             </div>
             <!-- <div class="row-field">
-                                                                                                                                                <label for="address">Address:</label>
-                                                                                                                                                <input type="text" class="form-control" id="address">
-                                                                                                                                            </div> -->
+                                                                                                                                                                                                                                                            <label for="address">Address:</label>
+                                                                                                                                                                                                                                                            <input type="text" class="form-control" id="address">
+                                                                                                                                                                                                                                                        </div> -->
         </div>
 
         <!-- Column 3 -->
@@ -359,19 +359,25 @@
         aria-hidden="true">
         <div class="modal-dialog modal-xl modal-dialog-centered">
             <div class="modal-content">
+
                 <div class="modal-header">
                     <h5 class="modal-title" id="rs_itemized_modal_label"></h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
+
                 <div class="modal-body" style="padding-left: 30px !important;">
                     <div class="table-responsive">
                         <span class="mb-2">Serial No. Table</span>
+
                         <table class="table table-bordered" id="rs_serialized_table">
                             <thead class="table-light">
                                 <tr>
                                     <th class="p-2">No</th>
+                                    <th class="p-2">RS ID</th>
+                                    <th class="p-2">RS No</th>
                                     <th class="p-2">MCode</th>
                                     <th class="p-2">SerialNo</th>
+
                                 </tr>
                             </thead>
                             <tbody></tbody>
@@ -380,10 +386,15 @@
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal"
-                        id="close_btn">Close</button>
-                    <!-- <button type="button" class="btn btn-primary">Save changes</button> -->
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">
+                        Close
+                    </button>
+
+                    <button type="button" class="btn btn-primary btn-sm" id="save_serialized_btn">
+                        <i class="bi bi-save"></i> Save
+                    </button>
                 </div>
+
             </div>
         </div>
     </div>
@@ -491,13 +502,15 @@
                     // $('#approved_by').val(response.approved_by.name);
                     // $('#picked_by').val(response.rs_data.picked_by);
                     // $('#prepared_by').val(response.prep_by.name);
+                    // console.log(response.prepared_by_details);
+                    // return;
                     $('#prepared_by').val(response.prepared_by_details.name);
                     $('#prepared_by_id').val(response.prepared_by_details.id);
                     $('#approved_by').val(response.approver_details.name);
                     $('#approved_by_id').val(response.approver_details.id);
 
 
-                    // console.log(response.prepared_by_details.name);
+                    console.log(response);
                     // return;
 
 
@@ -523,10 +536,12 @@
                                 <td><input type="text" class="form-control form-control-sm border-0 d-fqty" value="${item.final_qty ?? ''}"></td>
                                 <td><input type="text" class="form-control form-control-sm border-0 d-srp" value="${item.unit_price ?? ''}" readonly></td>
                                 <td>
-                                    <button type="button" class="btn btn-sm btn-outline-dark btn-view-sn" data-mcode="${item.mcode}">SerialNo</button>
+                                    <button type="button" class="btn btn-sm btn-outline-dark btn-view-sn" data-mcode="${item.mcode}" data-rs-id="${item.rs_id}" data-rs-no="${item.rs_no}">SerialNo</button>
                                 </td>
                             </tr>
                         `;
+
+                        //  <td><input type="number" class="form-control form-control-sm border-0 d-fqty" value="${item.final_qty ?? ''}"  min="0" max="${item.qty ?? 0}"> </td>
 
                         $('#itemTableBody').append(row);
                         FooterHeight();
@@ -586,7 +601,11 @@
 
         $(document).on('click', '.btn-view-sn', function() {
             var mcode = $(this).data('mcode');
+            var rs_no1 = $(this).data('rs-no');
+            var rs_id1 = $(this).data('rs-id');
+
             var rs_no = $('#rs_no').val();
+
 
 
 
@@ -607,7 +626,9 @@
                     type: "GET",
                     data: {
                         rs_no: rs_no,
-                        mcode: mcode
+                        mcode: mcode,
+                        rs_no1,
+                        rs_id1
                     }
                 },
 
@@ -615,17 +636,41 @@
                         data: 'id'
                     },
                     {
+                        data: 'rs_id'
+                    },
+                    {
+                        data: 'rs_no'
+                    },
+                    {
                         data: 'mcode'
                     },
                     {
-                        data: 'serial_number'
+                        data: 'serial_number',
+                        render: function(data, type, row) {
+
+                            return `
+                                <input type="text"
+                                    class="form-control form-control-sm serial_number_input"
+                                    data-id="${row.id}"
+                                    data-rs_id="${row.rs_id}"
+                                    data-rs_no="${row.rs_no}"
+                                    data-mcode="${row.mcode}"
+                                    value="${data ?? ''}">
+                            `;
+                        }
                     },
+
+
                 ],
+                // columnDefs: [{
+                //     targets: [3, 4],
+                //     visible: false
+                // }],
+
             });
 
 
             $('#rs_serialized_modal').modal('show');
-
         })
 
         $(document).on('click', '#save_intransit_btn', function() {
@@ -674,5 +719,103 @@
 
             })
         })
+
+        // $(document).on('input', '.d-fqty', function() {
+
+        //     let row = $(this).closest('tr');
+
+        //     let qty = parseFloat(row.find('.d-qty').val()) || 0;
+        //     let final_qty = parseFloat($(this).val()) || 0;
+
+        //     if (final_qty > qty) {
+        //         $(this).val(qty);
+        //     }
+
+        //     if (final_qty < 0) {
+        //         $(this).val(0);
+        //     }
+        // });
+
+        $(document).on('input', '.d-fqty', function() {
+
+            let row = $(this).closest('tr');
+
+            let qty = parseFloat(row.find('.d-qty').val()) || 0;
+            let final_qty = parseFloat($(this).val()) || 0;
+
+            if (final_qty > qty) {
+                $(this).val(qty);
+            }
+
+            if (final_qty < 0) {
+                $(this).val(0);
+            }
+        });
+
+        $('#save_serialized_btn').on('click', function() {
+
+            let serializedData = [];
+
+            // Get all rows from DataTable, including rows on other pages
+            let table = $('#rs_serialized_table').DataTable();
+
+            table.rows().every(function() {
+
+                let row = this.node();
+
+                let input = $(row).find('.serial_number_input');
+
+                serializedData.push({
+                    id: input.data('id'),
+                    rs_id: input.data('rs_id'),
+                    rs_no: input.data('rs_no'),
+                    mcode: input.data('mcode'),
+                    serial_number: input.val()
+                });
+
+            });
+
+            $.ajax({
+                url: "{{ route('save_serialized') }}",
+                type: "POST",
+                data: {
+                    _token: "{{ csrf_token() }}",
+                    serialized_items: serializedData
+                },
+
+                beforeSend: function() {
+                    $('#save_serialized_btn').prop('disabled', true)
+                        .html('<i class="spinner-border spinner-border-sm"></i> Saving...');
+                },
+
+                success: function(response) {
+
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Success!',
+                        text: response.message
+                    });
+
+                    $('#rs_serialized_modal').modal('hide');
+
+                },
+
+                error: function(xhr) {
+
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error!',
+                        text: xhr.responseJSON?.message ?? 'Something went wrong.'
+                    });
+
+                },
+
+                complete: function() {
+                    $('#save_serialized_btn').prop('disabled', false)
+                        .html('<i class="bi bi-save"></i> Save');
+                }
+            });
+
+        });
     </script>
 @endsection

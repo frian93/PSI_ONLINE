@@ -13,7 +13,8 @@ return new class extends Migration
     {
         Schema::create('rs_serialized', function (Blueprint $table) {
             $table->id();
-            $table->integer('rs_no')->nullable();
+            $table->string('rs_id')->nullable();
+            $table->string('rs_no')->nullable();
             $table->string('mcode')->nullable();
             $table->string('serial_number')->nullable();
             $table->string('status')->default(1);

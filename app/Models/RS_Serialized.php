@@ -10,4 +10,6 @@ class RS_Serialized extends Model
     use HasFactory;
     protected $table = 'rs_serialized';
     protected $guarded = [];
+
+  
 }

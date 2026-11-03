@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ApproverProcess;
 use App\Models\RS_Itemized;
 use App\Models\RS_Summary;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Yajra\DataTables\Facades\DataTables;
@@ -80,8 +81,11 @@ class RSSummaryController extends Controller
             })
             ->addColumn('details', function ($row) {
                 $rs_summary = RS_Summary::where('rs_no', $row->rs_no)->first();
+                $coor_name = User::where('status', '1')
+                    ->where('id', $row->id)
+                    ->value('name');
                 return '<center><button type="button" class="btn btn-outline-dark btn_itemized btn-sm"  
-                data-rs_id = "' . $row->id . '"   
+                data-rs_id = "' . $row->id . '"     
                 data-rs_no = "' . $row->rs_no . '"   
                 data-tdate = "' . $rs_summary->tdate . '"    
                 data-source = "' . $rs_summary->source . '"   
@@ -93,10 +97,18 @@ class RSSummaryController extends Controller
                 data-buyer_code = "' . $rs_summary->buyer_code . '"  
                 data-customer_name = "' . $rs_summary->customer_name . '"      
                 data-coor = "' . $rs_summary->coor . '"     
+                data-coor-name = "' .  $coor_name . '" 
                 data-reference = "' . $rs_summary->reference . '"   
                 data-status = "' . $rs_summary->rs_status . '"         
                 >View Details</button></center>
             ';
+            })
+
+            ->addColumn('coor', function ($row) {
+                $coor_name = User::where('status', '1')
+                    ->where('id', $row->id)
+                    ->value('name');
+                return $coor_name;
             })
             ->addColumn('serial_no', function ($row) {
                 return '<center><button type="button" class="btn btn-outline-dark btn_update btn-sm" id=""                            

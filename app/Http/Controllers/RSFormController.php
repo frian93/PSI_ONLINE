@@ -130,31 +130,6 @@ class RSFormController extends Controller
         DB::beginTransaction();
 
         try {
-
-
-
-            // 5. Prepare RS itemized records
-            $rs_itemized = collect($request->items)->map(function ($item) use ($rs_no) {
-                return [
-                    'box_no'      => $item['box_no'] ?? null,
-                    'rs_no'       => $rs_no,
-                    'mcode'       => $item['mcode'],
-                    'model_name'  => $item['model_name'] ?? null,
-                    'free_guide'  => $item['free_guide'] ?? null,
-                    'qty'         => $item['qty'],
-                    'final_qty'   => $item['final_qty'] ?? null,
-                    'unit_price'  => str_replace(',', '', $item['unit_price'] ?? '0'),
-                    'srp'         => str_replace(',', '', $item['srp'] ?? '0'),
-                    'lc'          => str_replace(',', '', $item['lc'] ?? '0'),
-                    'wa'          => str_replace(',', '', $item['wa'] ?? '0'),
-                    'ap'          => '0.00',
-                    'created_at'  => now(),
-                    'updated_at'  => now(),
-                ];
-            })->toArray();
-
-            RS_Itemized::insert($rs_itemized);
-
             // 6. Insert RS summary
             $rs_summary =   RS_Summary::create([
                 'rs_no'         => $rs_no,
@@ -173,6 +148,31 @@ class RSFormController extends Controller
             ]);
 
             $rs_summary_id = $rs_summary->id;
+
+
+            // 5. Prepare RS itemized records
+            $rs_itemized = collect($request->items)->map(function ($item) use ($rs_no, $rs_summary_id) {
+                return [
+                    'box_no'      => $item['box_no'] ?? null,
+                    'rs_id'       =>  $rs_summary_id,
+                    'rs_no'       => $rs_no,
+                    'mcode'       => $item['mcode'],
+                    'model_name'  => $item['model_name'] ?? null,
+                    'free_guide'  => $item['free_guide'] ?? null,
+                    'qty'         => $item['qty'],
+                    'final_qty'   => $item['final_qty'] ?? null,
+                    'unit_price'  => str_replace(',', '', $item['unit_price'] ?? '0'),
+                    'srp'         => str_replace(',', '', $item['srp'] ?? '0'),
+                    'lc'          => str_replace(',', '', $item['lc'] ?? '0'),
+                    'wa'          => str_replace(',', '', $item['wa'] ?? '0'),
+                    'ap'          => '0.00',
+                    'created_at'  => now(),
+                    'updated_at'  => now(),
+                ];
+            })->toArray();
+
+            RS_Itemized::insert($rs_itemized);
+
 
             // 3. Prepare approver process records
             $approver_process = $approver_lookup->map(function ($item) use ($rs_no, $rs_type, $rs_summary_id) {

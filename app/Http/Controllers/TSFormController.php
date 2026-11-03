@@ -15,6 +15,7 @@ use Dompdf\Options;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Mpdf\Mpdf;
@@ -48,11 +49,13 @@ class TSFormController extends Controller
         $rs_itemized = RS_Itemized::where('rs_no', $rs_no)->get();
 
         // dd($rs_summary->id);
-        $prep_id = $rs_summary->prepared_by;
-        $prep_by = User::where('id', $prep_id)->first();
+        // $prep_id = $rs_summary->prepared_by;
+        // $prep_by = User::where('id', $prep_id)->first();
+        // dd($rs_summary->prepared_by);
+        // $approved_id = $rs_summary->approved_by;
+        // $approved_by = User::where('id', $approved_id)->first();
 
-        $approved_id = $rs_summary->approved_by;
-        $approved_by = User::where('id', $approved_id)->first();
+
 
         $picker_id = $rs_summary->picked_by;
         $picked_by = User::where('id', $picker_id)->first();
@@ -71,8 +74,8 @@ class TSFormController extends Controller
         return response()->json([
             'rs_data' => $rs_summary,
             'rs_itemized' => $rs_itemized,
-            'prep_by' => $prep_by,
-            'approved_by' =>  $approved_by,
+            // 'prep_by' => $prep_by,
+            'approved_by' =>  $approver_details->name,
             'picked_by' =>  $picked_by,
             'prepared_by_details' => $prepared_by_details,
             'approver_details' => $approver_details
@@ -267,9 +270,17 @@ class TSFormController extends Controller
 
     public function display_serialized_items(Request $request)
     {
-        $serialized_items = RS_Serialized::where('mcode', $request->mcode)
-            ->where('rs_no', $request->rs_no)
+        // $serialized_items = RS_Serialized::where('mcode', $request->mcode)
+        //     ->where('rs_no', $request->rs_no)
+        //     ->get();
+
+        $serialized_items = RS_Itemized::where('mcode',  $request->mcode)
+            ->where('rs_id',  $request->rs_id1)
+            ->where('rs_no',  $request->rs_no1)
+            ->where('status',  '1')
             ->get();
+
+        // dd($serialized_items);
 
         return DataTables::of($serialized_items)
             ->addColumn('id', function ($row) {
@@ -309,5 +320,51 @@ class TSFormController extends Controller
     public function save_intransit_ts(Request $request)
     {
         dd($request->all());
+    }
+
+    public function save_serialized(Request $request)
+    {
+        $request->validate([
+            'serialized_items' => 'required|array',
+            'serialized_items.*.rs_id' => 'required',
+            'serialized_items.*.rs_no' => 'required',
+            'serialized_items.*.mcode' => 'required',
+            'serialized_items.*.serial_number' => 'nullable|string|max:255',
+        ]);
+
+        DB::beginTransaction();
+
+        try {
+
+            foreach ($request->serialized_items as $item) {
+
+                RS_Serialized::updateOrCreate(
+                    [
+                        'rs_id' => $item['rs_id'],
+                        'rs_no' => $item['rs_no'],
+                        'mcode' => $item['mcode'],
+                    ],
+                    [
+                        'serial_number' => $item['serial_number'],
+                    ]
+                );
+            }
+
+            DB::commit();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Serial numbers successfully saved!'
+            ]);
+        } catch (\Exception $e) {
+
+            DB::rollBack();
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to save serial numbers.',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
 }

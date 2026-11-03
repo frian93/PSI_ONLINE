@@ -230,9 +230,13 @@
                                 <input type="text" class="form-control" id="customer_name">
                             </div>
 
-                            <div class="row-field">
+                            <div class="row-field"hidden>
                                 <label for="coor">Coor:</label>
                                 <input type="text" class="form-control" id="coor">
+                            </div>
+                            <div class="row-field">
+                                <label for="coor">Coor:</label>
+                                <input type="text" class="form-control" id="coor_name">
                             </div>
                             <div class="row-field">
                                 <label for="reference">Reference:</label>
@@ -288,51 +292,56 @@
                     type: 'GET',
                 },
                 columns: [{
-                        data: 'rs_no'
+                        data: 'rs_no' //0
                     },
                     {
-                        data: 'source'
+                        data: 'source' //1
                     },
 
                     {
-                        data: 'destination'
+                        data: 'destination' //2
                     },
                     {
-                        data: 'rs_type'
+                        data: 'rs_type' //3
                     },
                     {
-                        data: 'tdate'
+                        data: 'tdate' //4
                     },
                     {
-                        data: 'discount'
+                        data: 'discount' //5
                     },
                     {
-                        data: 'terms'
+                        data: 'terms' //6
                     },
                     {
-                        data: 'address'
+                        data: 'address' //7
                     },
                     {
-                        data: 'buyer_code'
+                        data: 'buyer_code' //8
                     },
                     {
-                        data: 'customer_name'
+                        data: 'customer_name' //9
                     }, {
-                        data: 'coor'
+                        data: 'coor' //10
                     }, {
-                        data: 'rs_status'
+                        data: 'rs_status' //11
                     },
                     {
-                        data: 'details',
+                        data: 'details', //12
                         orderable: false,
                         searchable: false
                     },
                     {
-                        data: 'serial_no',
+                        data: 'serial_no', //13
                         orderable: false,
                         searchable: false
-                    }
+                    },
+
                 ],
+                columnDefs: [{
+                    targets: [13], // Column indexes (0-based)
+                    visible: false
+                }],
                 drawCallback: function() {
                     $('[data-toggle="tooltip"]').tooltip({
                         delay: {
@@ -383,6 +392,7 @@
             var buyer_code = $(this).data('buyer_code');
             var customer_name = $(this).data('customer_name');
             var coor = $(this).data('coor');
+            var coor_name = $(this).data('coor-name');
             var reference = $(this).data('reference');
             var status = $(this).data('status');
 
@@ -421,6 +431,7 @@
                     $('#buyer_code').val(buyer_code);
                     $('#customer_name').val(customer_name);
                     $('#coor').val(coor);
+                    $('#coor_name').val(coor_name);
                     $('#reference').val(reference);
 
 

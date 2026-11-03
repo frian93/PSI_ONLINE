@@ -13,6 +13,7 @@ return new class extends Migration
     {
         Schema::create('rs_itemized', function (Blueprint $table) {
             $table->id();
+            $table->string('rs_id')->nullable();
             $table->integer('rs_no')->nullable();
             $table->string('mcode')->nullable();
             $table->string('model_name')->nullable();
