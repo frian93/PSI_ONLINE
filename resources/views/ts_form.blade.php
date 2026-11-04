@@ -113,10 +113,10 @@
         }
 
         /*
-                                                                                                                                                                                                                                                        .select2-container .select2-dropdown {
-                                                                                                                                                                                                                                                            left: auto !important;
-                                                                                                                                                                                                                                                            right: 0 !important;
-                                                                                                                                                                                                                                                        } */
+                                                                                                                                                                                                                                                                                                                        .select2-container .select2-dropdown {
+                                                                                                                                                                                                                                                                                                                            left: auto !important;
+                                                                                                                                                                                                                                                                                                                            right: 0 !important;
+                                                                                                                                                                                                                                                                                                                        } */
 
         .select2-container--default .select2-search--dropdown .select2-search__field {
             border: 1px solid #ced4da;
@@ -145,6 +145,24 @@
 
         .table>:not(caption):not(thead)>*>* {
             padding: .3rem .5rem !important;
+        }
+    </style>
+
+    <style>
+        /* for final qty in itemTableBody */
+        .d-fqty {
+            background-color: #fff8db !important;
+            border: 1px solid #e0a800 !important;
+            font-weight: 600;
+            cursor: text;
+            transition: all 0.2s ease;
+        }
+
+        .d-fqty:focus {
+            background-color: #fff !important;
+            border: 2px solid #0d6efd !important;
+            box-shadow: 0 0 5px rgba(13, 110, 253, 0.3);
+            outline: none;
         }
     </style>
 
@@ -205,9 +223,9 @@
                 <input type="text" class="form-control" id="remarks">
             </div>
             <!-- <div class="row-field">
-                                                                                                                                                                                                                                                            <label for="address">Address:</label>
-                                                                                                                                                                                                                                                            <input type="text" class="form-control" id="address">
-                                                                                                                                                                                                                                                        </div> -->
+                                                                                                                                                                                                                                                                                                                            <label for="address">Address:</label>
+                                                                                                                                                                                                                                                                                                                            <input type="text" class="form-control" id="address">
+                                                                                                                                                                                                                                                                                                                        </div> -->
         </div>
 
         <!-- Column 3 -->
@@ -533,7 +551,14 @@
                                 <td><input type="text" class="form-control form-control-sm border-0 d-model-name" value="${item.model_name ?? ''}" readonly></td>
                                 <td><input type="text" class="form-control form-control-sm border-0 d-free-guide" value="${item.free_guide ?? ''}" readonly></td>
                                 <td><input type="text" class="form-control form-control-sm border-0 d-qty" value="${item.qty ?? ''}"></td>
-                                <td><input type="text" class="form-control form-control-sm border-0 d-fqty" value="${item.final_qty ?? ''}"></td>
+                               <td><input type="text" class="form-control form-control-sm d-fqty text-center" value="${item.final_qty ?? ''}" placeholder="Enter Qty"
+                                    style="
+                                        background-color: #fff8db;
+                                        border: 1px solid #e0a800 !important;
+                                        border-radius: 5px;
+                                        font-weight: 600;
+                                        cursor: text; ">
+                                </td>
                                 <td><input type="text" class="form-control form-control-sm border-0 d-srp" value="${item.unit_price ?? ''}" readonly></td>
                                 <td>
                                     <button type="button" class="btn btn-sm btn-outline-dark btn-view-sn" data-mcode="${item.mcode}" data-rs-id="${item.rs_id}" data-rs-no="${item.rs_no}">SerialNo</button>
@@ -541,6 +566,7 @@
                             </tr>
                         `;
 
+                        //  <td><input type="text" class="form-control form-control-sm border-0 d-fqty" value="${item.final_qty ?? ''}"></td>
                         //  <td><input type="number" class="form-control form-control-sm border-0 d-fqty" value="${item.final_qty ?? ''}"  min="0" max="${item.qty ?? 0}"> </td>
 
                         $('#itemTableBody').append(row);
@@ -600,20 +626,29 @@
         });
 
         $(document).on('click', '.btn-view-sn', function() {
+
             var mcode = $(this).data('mcode');
             var rs_no1 = $(this).data('rs-no');
             var rs_id1 = $(this).data('rs-id');
 
             var rs_no = $('#rs_no').val();
 
+            // Get Final Qty from the same table row
+            var final_qty = parseInt($(this).closest('tr').find('.d-fqty').val()) || 0;
 
+            if (final_qty < 0) {
+                alert('Invalid Final Qty.');
+                return;
+            }
 
+            if (final_qty === 0) {
+                alert('Please enter Final Qty first.');
+                return;
+            }
 
             if ($.fn.DataTable.isDataTable('#rs_serialized_table')) {
                 $('#rs_serialized_table').DataTable().destroy();
             }
-
-
 
             $('#rs_serialized_table').DataTable({
                 destroy: true,
@@ -627,13 +662,38 @@
                     data: {
                         rs_no: rs_no,
                         mcode: mcode,
-                        rs_no1,
-                        rs_id1
+                        rs_no1: rs_no1,
+                        rs_id1: rs_id1,
+                        final_qty: final_qty
+                    },
+
+                    // Make sure the number of displayed rows
+                    // matches the Final Qty.
+                    dataSrc: function(response) {
+
+                        let existing = response.data ?? response;
+
+                        let rows = [];
+
+                        for (let i = 0; i < final_qty; i++) {
+
+                            rows.push(existing[i] ?? {
+                                id: '',
+                                rs_id: rs_id1,
+                                rs_no: rs_no1,
+                                mcode: mcode,
+                                serial_number: ''
+                            });
+
+                        }
+
+                        return rows;
                     }
                 },
 
                 columns: [{
-                        data: 'id'
+                        data: 'id',
+                        defaultContent: ''
                     },
                     {
                         data: 'rs_id'
@@ -649,29 +709,22 @@
                         render: function(data, type, row) {
 
                             return `
-                                <input type="text"
-                                    class="form-control form-control-sm serial_number_input"
-                                    data-id="${row.id}"
-                                    data-rs_id="${row.rs_id}"
-                                    data-rs_no="${row.rs_no}"
-                                    data-mcode="${row.mcode}"
-                                    value="${data ?? ''}">
-                            `;
+                        <input type="text"
+                            class="form-control form-control-sm serial_number_input"
+                            data-id="${row.id ?? ''}"
+                            data-rs_id="${row.rs_id}"
+                            data-rs_no="${row.rs_no}"
+                            data-mcode="${row.mcode}"
+                            value="${data ?? ''}"
+                            placeholder="Enter Serial Number">
+                    `;
                         }
-                    },
-
-
-                ],
-                // columnDefs: [{
-                //     targets: [3, 4],
-                //     visible: false
-                // }],
-
+                    }
+                ]
             });
 
-
             $('#rs_serialized_modal').modal('show');
-        })
+        });
 
         $(document).on('click', '#save_intransit_btn', function() {
             // alert();
@@ -696,7 +749,8 @@
                     free_guide: row.find('td:eq(4) input').val(),
                     qty: row.find('.d-qty').val(),
                     final_qty: row.find('.d-fqty').val(),
-                    unit_price: row.find('.d-srp').val()
+                    unit_price: row.find('.d-srp').val(),
+
                 });
             });
 
@@ -706,7 +760,8 @@
                 type: "POST",
                 data: {
                     _token: "{{ csrf_token() }}",
-                    rs_itemized: items
+                    rs_itemized: items,
+                    rs_itemized_data
                 },
                 success: function(response) {
                     console.log('Saved successfully:', response);
@@ -754,26 +809,38 @@
 
         $('#save_serialized_btn').on('click', function() {
 
-            let serializedData = [];
-
-            // Get all rows from DataTable, including rows on other pages
             let table = $('#rs_serialized_table').DataTable();
+
+            let serializedData = [];
 
             table.rows().every(function() {
 
-                let row = this.node();
+                let row = this.data();
+                let input = $(this.node()).find('.serial_number_input');
 
-                let input = $(row).find('.serial_number_input');
+                let serial_number = input.length ?
+                    input.val() :
+                    row.serial_number;
 
                 serializedData.push({
-                    id: input.data('id'),
-                    rs_id: input.data('rs_id'),
-                    rs_no: input.data('rs_no'),
-                    mcode: input.data('mcode'),
-                    serial_number: input.val()
+                    id: row.id || null,
+                    rs_id: row.rs_id,
+                    rs_no: row.rs_no,
+                    mcode: row.mcode,
+                    serial_number: serial_number,
+                    final_qty: $('#itemTableBody tr').filter(function() {
+                        let button = $(this).find('.btn-view-sn');
+
+                        return button.data('rs-id') == row.rs_id &&
+                            button.data('rs-no') == row.rs_no &&
+                            button.data('mcode') == row.mcode;
+                    }).find('.d-fqty').val()
                 });
 
             });
+
+            console.log('Total records:', serializedData.length);
+            console.log(serializedData);
 
             $.ajax({
                 url: "{{ route('save_serialized') }}",
@@ -789,7 +856,8 @@
                 },
 
                 success: function(response) {
-
+                    console.log('Inserted:', response.inserted);
+                    console.log('Updated:', response.updated);
                     Swal.fire({
                         icon: 'success',
                         title: 'Success!',
@@ -797,17 +865,17 @@
                     });
 
                     $('#rs_serialized_modal').modal('hide');
-
                 },
 
                 error: function(xhr) {
+
+                    console.log(xhr.responseJSON);
 
                     Swal.fire({
                         icon: 'error',
                         title: 'Error!',
                         text: xhr.responseJSON?.message ?? 'Something went wrong.'
                     });
-
                 },
 
                 complete: function() {

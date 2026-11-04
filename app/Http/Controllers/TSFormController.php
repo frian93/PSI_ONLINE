@@ -17,6 +17,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Mpdf\Mpdf;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -268,67 +269,127 @@ class TSFormController extends Controller
         ]);
     }
 
+
     public function display_serialized_items(Request $request)
     {
-        // $serialized_items = RS_Serialized::where('mcode', $request->mcode)
-        //     ->where('rs_no', $request->rs_no)
-        //     ->get();
-
-        $serialized_items = RS_Itemized::where('mcode',  $request->mcode)
-            ->where('rs_id',  $request->rs_id1)
-            ->where('rs_no',  $request->rs_no1)
-            ->where('status',  '1')
+        $serialized_items = RS_Serialized::where('rs_id', $request->rs_id1)
+            ->where('rs_no', $request->rs_no1)
+            ->where('mcode', $request->mcode)
+            ->where('status', '1')
             ->get();
 
-        // dd($serialized_items);
-
-        return DataTables::of($serialized_items)
-            ->addColumn('id', function ($row) {
-                return $row->id;
-            })
-            ->addColumn('mcode', function ($row) {
-                return $row->mcode;
-            })
-            ->addColumn('serial_number', function ($row) {
-                return $row->serial_number;
-            })
-            ->make(true);
+        return response()->json([
+            'data' => $serialized_items
+        ]);
     }
-
-    // public function print($ts_no)
-    // {
-    //     $templatePath = storage_path('app/public/ts_template.xlsx');
-    //     $outputDir = storage_path('app/public/generated');
-
-    //     if (!file_exists($outputDir)) {
-    //         mkdir($outputDir, 0775, true);
-    //     }
-
-    //     $pdfPath = $outputDir . '/ts_template.pdf';
-
-    //     if (!file_exists($pdfPath)) {
-    //         abort(500, 'PDF conversion failed');
-    //     }
-
-    //     return response()->file($pdfPath, [
-    //         'Content-Type' => 'application/pdf',
-    //         'Content-Disposition' => 'inline; filename="ts_template.pdf"',
-    //         'Cache-Control' => 'no-store, no-cache, must-revalidate',
-    //     ]);
-    // }
 
     public function save_intransit_ts(Request $request)
     {
         dd($request->all());
     }
 
+
+    // public function save_serialized(Request $request)
+    // {
+
+    //     // dd($request->all());
+    //     $request->validate([
+    //         'serialized_items' => 'required|array|min:1',
+    //         'serialized_items.*.id' => 'nullable|integer',
+    //         'serialized_items.*.rs_id' => 'required',
+    //         'serialized_items.*.rs_no' => 'required',
+    //         'serialized_items.*.mcode' => 'required',
+    //         'serialized_items.*.final_qty' => 'required|integer|min:0',
+    //         'serialized_items.*.serial_number' => 'nullable|string|max:255',
+    //     ]);
+
+    //     DB::beginTransaction();
+
+    //     try {
+
+    //         $items = $request->serialized_items;
+    //         $firstItem = $items[0];
+
+    //         // Update final quantity
+    //         RS_Itemized::where('status', '1')
+    //             ->where('rs_id', $firstItem['rs_id'])
+    //             ->where('rs_no', $firstItem['rs_no'])
+    //             ->where('mcode', $firstItem['mcode'])
+    //             ->update([
+    //                 'final_qty' => $firstItem['final_qty'],
+    //             ]);
+
+    //         $inserted = 0;
+    //         $updated = 0;
+
+    //         foreach ($items as $item) {
+
+    //             // $existing = null;
+
+    //             // if (!empty($item['id'])) {
+    //             //   RS_Serialized::where('id', $item['id'])
+    //             //         ->where('rs_id', $item['rs_id'])
+    //             //         ->where('rs_no', $item['rs_no'])
+    //             //         ->where('mcode', $item['mcode'])
+    //             //         ->first();
+    //             // }
+
+    //             // if ($existing) {
+
+    //             //     $existing->update([
+    //             //         'serial_number' => $item['serial_number'],
+    //             //     ]);
+
+    //             //     $updated++;
+    //             // } else {
+
+    //             RS_Serialized::updateOrCreate(
+    //                 [
+    //                     'id' => $item['id'] ?? null,
+    //                     'rs_id' => $item['rs_id'],
+    //                     'rs_no' => $item['rs_no'],
+    //                     'mcode' => $item['mcode'],
+    //                 ],
+    //                 [
+    //                     'serial_number' => $item['serial_number'],
+    //                 ]
+    //             );
+    //             //     $inserted++;
+    //             // }
+
+
+    //         }
+
+    //         DB::commit();
+
+    //         return response()->json([
+    //             'success' => true,
+    //             'message' => 'Serial numbers successfully saved!',
+    //             'inserted' => $inserted,
+    //             'updated' => $updated,
+    //         ]);
+    //     } catch (\Throwable $e) {
+
+    //         DB::rollBack();
+
+    //         return response()->json([
+    //             'success' => false,
+    //             'message' => 'Failed to save serial numbers.',
+    //             'error' => $e->getMessage()
+    //         ], 500);
+    //     }
+    // }
+
+
     public function save_serialized(Request $request)
     {
         $request->validate([
-            'serialized_items' => 'required|array',
+            'serialized_items' => 'required|array|min:1',
+            'serialized_items.*.id' => 'nullable|integer',
             'serialized_items.*.rs_id' => 'required',
             'serialized_items.*.rs_no' => 'required',
             'serialized_items.*.mcode' => 'required',
+            'serialized_items.*.final_qty' => 'required|integer|min:0',
             'serialized_items.*.serial_number' => 'nullable|string|max:255',
         ]);
 
@@ -336,27 +397,61 @@ class TSFormController extends Controller
 
         try {
 
-            foreach ($request->serialized_items as $item) {
+            $items = $request->serialized_items;
+            $firstItem = $items[0];
 
-                RS_Serialized::updateOrCreate(
-                    [
+            // Update final quantity
+            RS_Itemized::where('status', '1')
+                ->where('rs_id', $firstItem['rs_id'])
+                ->where('rs_no', $firstItem['rs_no'])
+                ->where('mcode', $firstItem['mcode'])
+                ->update([
+                    'final_qty' => $firstItem['final_qty'],
+                ]);
+
+            // Deactivate all existing serialized records
+            RS_Serialized::where('rs_id', $firstItem['rs_id'])
+                ->where('rs_no', $firstItem['rs_no'])
+                ->where('mcode', $firstItem['mcode'])
+                ->where('status', '1')
+                ->update([
+                    'status' => '0',
+                ]);
+
+            // Save submitted serialized records
+            foreach ($items as $item) {
+
+                if (!empty($item['id'])) {
+
+                    // Reactivate and update existing record
+                    RS_Serialized::where('id', $item['id'])
+                        ->where('rs_id', $item['rs_id'])
+                        ->where('rs_no', $item['rs_no'])
+                        ->where('mcode', $item['mcode'])
+                        ->update([
+                            'serial_number' => $item['serial_number'],
+                            'status' => '1',
+                        ]);
+                } else {
+
+                    // Insert new serialized record
+                    RS_Serialized::create([
                         'rs_id' => $item['rs_id'],
                         'rs_no' => $item['rs_no'],
                         'mcode' => $item['mcode'],
-                    ],
-                    [
                         'serial_number' => $item['serial_number'],
-                    ]
-                );
+                        'status' => '1',
+                    ]);
+                }
             }
 
             DB::commit();
 
             return response()->json([
                 'success' => true,
-                'message' => 'Serial numbers successfully saved!'
+                'message' => 'Serial numbers successfully saved!',
             ]);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
 
             DB::rollBack();
 

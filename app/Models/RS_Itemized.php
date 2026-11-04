@@ -19,13 +19,21 @@ class RS_Itemized extends Model
     }
 
 
-    public function rs_serialized()
+    // public function serialized_rs()
+    // {
+    //     // return $this->hasMany(RS_Itemized::class, '');
+    //     return $this->hasMany(RS_Serialized::class, 'rs_id', 'rs_id')
+    //         ->whereColumn('rs_serialized.rs_no', 'rs_itemized.rs_no')
+    //         ->whereColumn('rs_serialized.mcode', 'rs_itemized.mcode')
+    //         ->where('rs_serialized.status', '1')
+    //     ;
+    // }
+
+    public function serialized_rs()
     {
-        // return $this->hasMany(RS_Itemized::class, '');
         return $this->hasMany(RS_Serialized::class, 'rs_id', 'rs_id')
-            ->whereColumn('rs_serialized.rs_no', 'rs_itemized.rs_no')
-            ->whereColumn('rs_serialized.mcode', 'rs_itemized.mcode')
-            ->whereColumn('rs_serialized.status', '1')
-        ;
+            ->where('status', '1');
     }
+
+
 }
