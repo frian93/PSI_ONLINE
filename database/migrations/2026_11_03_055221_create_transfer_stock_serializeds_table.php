@@ -13,6 +13,13 @@ return new class extends Migration
     {
         Schema::create('transfer_stock_serializeds', function (Blueprint $table) {
             $table->id();
+            $table->string('ts_id');
+            $table->string('ts_no');
+            $table->string('rs_no');
+            $table->string('rs_id');
+            $table->string('mcode');
+            $table->string('serial_number');
+            $table->string('status')->default(1);
             $table->timestamps();
         });
     }

@@ -9,6 +9,8 @@ use App\Models\Branches;
 use App\Models\RS_Itemized;
 use App\Models\RS_Serialized;
 use App\Models\RS_Summary;
+use App\Models\TransferStockItemized;
+use App\Models\TransferStockSummary;
 use App\Models\User;
 use Dompdf\Dompdf;
 use Dompdf\Options;
@@ -283,102 +285,127 @@ class TSFormController extends Controller
         ]);
     }
 
+    // public function save_intransit_ts(Request $request)
+    // {
+    //     // dd($request->all());
+
+    //     $ts_sum = TransferStockSummary::create([
+    //         'rs_id'  => $request->rs_id,
+    //         'rs_no'  => $request->rs_no,
+    //         'date_process'  => $request->tdate,
+    //         'ship_from'  => $request->tdate,
+    //         'ship_to'  => $request->tdate,
+    //         'doc_id'  => $request->tdate,
+    //         'doc_ref'  => $request->tdate,
+    //         'prepared_by'  => $request->tdate,
+    //         'picked_by'  => $request->tdate,
+    //         'packed_by'  => $request->tdate,
+    //         'checked_by'  => $request->tdate,
+    //         'released_by'  => $request->tdate,
+    //         'delivered_by'  => $request->tdate,
+    //         'received_by'  => $request->tdate,
+    //         'ts_status'  => $request->tdate,
+    //     ]);
+
+    //     if ($ts_sum) {
+    //         foreach ($rs_itemized as $rs_item) {
+    //             $ts_item = TransferStockItemized::create([
+    //                 'rs_id'  => $rs_item->rs_id,
+    //                 'rs_no'  => $rs_item->rs_no,
+    //                 'mcode'  => $rs_item->mcode,
+    //                 'mname'  => $rs_item->model_name,
+    //                 'free_guide'  => $rs_item->free_guide,
+    //                 'qty'  => $rs_item->qty,
+    //                 'final_qty'  => $rs_item->final_qty,
+    //                 'unit_price'  => $rs_item->unit_price,
+    //                 'srp'  => $rs_item->srp,
+    //                 'lc'  => $rs_item->lc,
+    //                 'wa'  => $rs_item->wa,
+    //                 'ap'  => $rs_item->ap,
+    //             ]);
+    //         }
+    //     }
+    // }
+
+
+
     public function save_intransit_ts(Request $request)
     {
-        dd($request->all());
+
+        // dd($request->all());
+        // $request->validate([
+        //     'rs_id' => 'required',
+        //     'rs_no' => 'required',
+        //     'tdate' => 'required|date',
+        //     'rs_itemized_data' => 'required|array|min:1',
+        // ]);
+
+        DB::beginTransaction();
+
+        try {
+
+            $ts_sum = TransferStockSummary::create([
+                'rs_id'        => $request->rs_id,
+                'rs_no'        => $request->rs_no,
+                'ts_no'        => $request->ts_no,
+                'date_process' => $request->tdate,
+                'ship_from'    => $request->source,
+                'ship_to'      => $request->destination,
+                'doc_id'       => $request->doc_ref,
+                'doc_ref'      => $request->doc_ref,
+                'prepared_by'  => $request->prepared_by_id,
+                'approved_by'  => $request->approved_by_id,
+                'picked_by'    => $request->picked_by,
+                'packed_by'    => $request->packed_by,
+                'checked_by'   => $request->checked_by,
+                'released_by'  => $request->released_by,
+                'delivered_by' => $request->delivered_by,
+                'received_by'  => $request->received_by,
+                'ts_status'    => 'In Transit',
+            ]);
+
+            if ($ts_sum) {
+
+                foreach ($request->rs_itemized_data as $rs_item) {
+
+                    TransferStockItemized::create([
+                        'ts_id'      => $ts_sum->id,
+                        'ts_no'      => $ts_sum->ts_no,
+                        'rs_id'      => $rs_item['rs_id'],
+                        'rs_no'      => $rs_item['rs_no'],
+                        'mcode'      => $rs_item['mcode'],
+                        'mname'      => $rs_item['model_name'],
+                        'free_guide' => $rs_item['free_guide'],
+                        'qty'        => $rs_item['qty'],
+                        'final_qty'  => $rs_item['final_qty'],
+                        'unit_price' => $rs_item['unit_price'],
+                        'srp'        => $rs_item['srp'],
+                        'lc'         => $rs_item['lc'],
+                        'wa'         => $rs_item['wa'],
+                        'ap'         => $rs_item['ap'],
+                    ]);
+                }
+            }
+
+            DB::commit();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Transfer Stock successfully saved!'
+            ]);
+        } catch (\Exception $e) {
+
+            DB::rollBack();
+
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage()
+            ], 500);
+        }
     }
 
 
-    // public function save_serialized(Request $request)
-    // {
 
-    //     // dd($request->all());
-    //     $request->validate([
-    //         'serialized_items' => 'required|array|min:1',
-    //         'serialized_items.*.id' => 'nullable|integer',
-    //         'serialized_items.*.rs_id' => 'required',
-    //         'serialized_items.*.rs_no' => 'required',
-    //         'serialized_items.*.mcode' => 'required',
-    //         'serialized_items.*.final_qty' => 'required|integer|min:0',
-    //         'serialized_items.*.serial_number' => 'nullable|string|max:255',
-    //     ]);
-
-    //     DB::beginTransaction();
-
-    //     try {
-
-    //         $items = $request->serialized_items;
-    //         $firstItem = $items[0];
-
-    //         // Update final quantity
-    //         RS_Itemized::where('status', '1')
-    //             ->where('rs_id', $firstItem['rs_id'])
-    //             ->where('rs_no', $firstItem['rs_no'])
-    //             ->where('mcode', $firstItem['mcode'])
-    //             ->update([
-    //                 'final_qty' => $firstItem['final_qty'],
-    //             ]);
-
-    //         $inserted = 0;
-    //         $updated = 0;
-
-    //         foreach ($items as $item) {
-
-    //             // $existing = null;
-
-    //             // if (!empty($item['id'])) {
-    //             //   RS_Serialized::where('id', $item['id'])
-    //             //         ->where('rs_id', $item['rs_id'])
-    //             //         ->where('rs_no', $item['rs_no'])
-    //             //         ->where('mcode', $item['mcode'])
-    //             //         ->first();
-    //             // }
-
-    //             // if ($existing) {
-
-    //             //     $existing->update([
-    //             //         'serial_number' => $item['serial_number'],
-    //             //     ]);
-
-    //             //     $updated++;
-    //             // } else {
-
-    //             RS_Serialized::updateOrCreate(
-    //                 [
-    //                     'id' => $item['id'] ?? null,
-    //                     'rs_id' => $item['rs_id'],
-    //                     'rs_no' => $item['rs_no'],
-    //                     'mcode' => $item['mcode'],
-    //                 ],
-    //                 [
-    //                     'serial_number' => $item['serial_number'],
-    //                 ]
-    //             );
-    //             //     $inserted++;
-    //             // }
-
-
-    //         }
-
-    //         DB::commit();
-
-    //         return response()->json([
-    //             'success' => true,
-    //             'message' => 'Serial numbers successfully saved!',
-    //             'inserted' => $inserted,
-    //             'updated' => $updated,
-    //         ]);
-    //     } catch (\Throwable $e) {
-
-    //         DB::rollBack();
-
-    //         return response()->json([
-    //             'success' => false,
-    //             'message' => 'Failed to save serial numbers.',
-    //             'error' => $e->getMessage()
-    //         ], 500);
-    //     }
-    // }
 
 
     public function save_serialized(Request $request)

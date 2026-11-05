@@ -13,6 +13,7 @@ return new class extends Migration
     {
         Schema::create('transfer_stock_summaries', function (Blueprint $table) {
             $table->id();
+            $table->string('rs_id');
             $table->string('rs_no');
             $table->string('ts_no');
             $table->timestamp('date_process');
@@ -20,6 +21,9 @@ return new class extends Migration
             $table->string('ship_to');
             $table->string('doc_id');
             $table->string('doc_ref');
+
+            $table->string('approved_by');
+            $table->string('prepared_by');
             $table->string('picked_by');
             $table->string('packed_by');
             $table->string('checked_by');
@@ -28,6 +32,7 @@ return new class extends Migration
             $table->string('received_by');
             $table->string('ts_status');
             $table->string('status')->default(1);
+            
             $table->timestamps();
         });
     }

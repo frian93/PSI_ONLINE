@@ -13,10 +13,23 @@ return new class extends Migration
     {
         Schema::create('transfer_stock_itemizeds', function (Blueprint $table) {
             $table->id();
-            // $table->string('rs_no');
-            // $table->string('ts_no');
-            // $table->timestamp('date_itemized') ;
-            // $table->timestamps();
+            $table->string('rs_id');
+            $table->string('rs_no');
+            $table->string('ts_id');
+            $table->string('ts_no');
+            $table->string('box_no');
+            $table->string('mcode');
+            $table->string('mname');
+            $table->string('free_guide');
+            $table->string('qty');
+            $table->string('final_qty');
+            $table->string('unit_price');
+            $table->string('srp');
+            $table->string('lc'); //lesscash
+            $table->string('wa'); //online price
+            $table->string('ap'); // approval price
+            $table->string('status')->default(1);
+            $table->timestamps();
         });
     }
 

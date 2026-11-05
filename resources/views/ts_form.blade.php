@@ -113,10 +113,10 @@
         }
 
         /*
-                                                                                                                                                                                                                                                                                                                        .select2-container .select2-dropdown {
-                                                                                                                                                                                                                                                                                                                            left: auto !important;
-                                                                                                                                                                                                                                                                                                                            right: 0 !important;
-                                                                                                                                                                                                                                                                                                                        } */
+                                                                                                                                                                                                                                                                                                                                                                                            .select2-container .select2-dropdown {
+                                                                                                                                                                                                                                                                                                                                                                                                left: auto !important;
+                                                                                                                                                                                                                                                                                                                                                                                                right: 0 !important;
+                                                                                                                                                                                                                                                                                                                                                                                            } */
 
         .select2-container--default .select2-search--dropdown .select2-search__field {
             border: 1px solid #ced4da;
@@ -210,8 +210,15 @@
         <!-- Column 2 -->
         <div class="col-md-3">
             <div class="row-field">
-                <label for="rsType">Doc ID:</label>
-                <b id="ts_no">63845</b>
+                <label for="rs_id">RS ID:</label>
+                <input type="text" class="form-control" id="rs_id" >
+            </div>
+
+            <div class="row-field">
+                <label for="ts_no">Doc ID:</label>
+                {{-- <b id="ts_no">63845</b> --}}
+                <input type="text" class="form-control" id="ts_no">
+
             </div>
             <div class="row-field">
                 <label for="discount">Doc Ref:</label>
@@ -223,9 +230,9 @@
                 <input type="text" class="form-control" id="remarks">
             </div>
             <!-- <div class="row-field">
-                                                                                                                                                                                                                                                                                                                            <label for="address">Address:</label>
-                                                                                                                                                                                                                                                                                                                            <input type="text" class="form-control" id="address">
-                                                                                                                                                                                                                                                                                                                        </div> -->
+                                                                                                                                                                                                                                                                                                                                                                                                <label for="address">Address:</label>
+                                                                                                                                                                                                                                                                                                                                                                                                <input type="text" class="form-control" id="address">
+                                                                                                                                                                                                                                                                                                                                                                                            </div> -->
         </div>
 
         <!-- Column 3 -->
@@ -520,8 +527,9 @@
                     // $('#approved_by').val(response.approved_by.name);
                     // $('#picked_by').val(response.rs_data.picked_by);
                     // $('#prepared_by').val(response.prep_by.name);
-                    // console.log(response.prepared_by_details);
+                    // console.log(response);
                     // return;
+                    $('#rs_id').val(response.rs_data.id);
                     $('#prepared_by').val(response.prepared_by_details.name);
                     $('#prepared_by_id').val(response.prepared_by_details.id);
                     $('#approved_by').val(response.approver_details.name);
@@ -728,7 +736,23 @@
 
         $(document).on('click', '#save_intransit_btn', function() {
             // alert();
-            console.log(rs_itemized_data);
+            // console.log(rs_itemized_data);
+            var rs_no = $('#rs_no').val();
+            var tdate = $('#tdate').val();
+            var source = $('#source').val();
+            var destination = $('#destination').val();
+            var ts_no = $('#ts_no').val();
+            var rs_id = $('#rs_id').val();
+            var doc_ref = $('#doc_ref').val();
+            var remarks = $('#remarks').val();
+            var prepared_by_id = $('#prepared_by_id').val();
+            var approved_by_id = $('#approved_by_id').val();
+            var picked_by = $('#picked_by').val();
+            var packed_by = $('#packed_by').val();
+            var checked_by = $('#checked_by').val();
+            var released_by = $('#released_by').val();
+            var delivered_by = $('#delivered_by').val();
+            var received_by = $('#received_by').val();
 
             // $.each(rs_itemized_data, function(index, item) {
             //     console.log('RS No:', item.rs_no);
@@ -738,6 +762,25 @@
             //     console.log('Final Quantity:', item.final_qty);
             //     console.log('Unit Price:', item.unit_price);
             // });
+
+            console.log({
+                rs_id,
+                rs_no,
+                tdate,
+                source,
+                destination,
+                ts_no,
+                doc_ref,
+                remarks,
+                prepared_by_id,
+                approved_by_id,
+                picked_by,
+                packed_by,
+                checked_by,
+                released_by,
+                delivered_by,
+                received_by
+            });
 
             let items = [];
             $('#itemTableBody tr').each(function() {
@@ -761,7 +804,23 @@
                 data: {
                     _token: "{{ csrf_token() }}",
                     rs_itemized: items,
-                    rs_itemized_data
+                    rs_itemized_data,
+                    rs_id,
+                    rs_no,
+                    tdate,
+                    source,
+                    destination,
+                    ts_no,
+                    doc_ref,
+                    remarks,
+                    prepared_by_id,
+                    approved_by_id,
+                    picked_by,
+                    packed_by,
+                    checked_by,
+                    released_by,
+                    delivered_by,
+                    received_by
                 },
                 success: function(response) {
                     console.log('Saved successfully:', response);

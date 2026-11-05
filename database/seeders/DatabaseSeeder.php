@@ -78,6 +78,30 @@ class DatabaseSeeder extends Seeder
                 'role' => ('4'),
                 'status' => ('1'),
             ],
+            [
+                'name' => 'Warehouse man 4',
+                'email' => 'warehouseman4@gmail.com',
+                'actual_pass' => Crypt::encrypt('12333'),
+                'password' => Hash::make('12333'),
+                'role' => ('4'),
+                'status' => ('1'),
+            ],
+            [
+                'name' => 'Warehouse man 5',
+                'email' => 'warehouseman5@gmail.com',
+                'actual_pass' => Crypt::encrypt('12333'),
+                'password' => Hash::make('12333'),
+                'role' => ('4'),
+                'status' => ('1'),
+            ],
+            [
+                'name' => 'Warehouse man 6',
+                'email' => 'warehouseman6@gmail.com',
+                'actual_pass' => Crypt::encrypt('12333'),
+                'password' => Hash::make('12333'),
+                'role' => ('4'),
+                'status' => ('1'),
+            ],
 
         ]);
 
