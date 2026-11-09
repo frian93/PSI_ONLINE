@@ -126,7 +126,8 @@
                                 class="bi bi-table"></i><span class="link-text">Break Monitoring</span></a>
                     </li>
                     <li class="nav-item">
-                        <a href="#" class="nav-link"><i class="bi bi-table"></i><span class="link-text">TS
+                        <a href="{{ route('show_ts_monitoring') }}" class="nav-link"><i
+                                class="bi bi-table"></i><span class="link-text">TS
                                 Monitoring</span></a>
                     </li>
                     <li class="nav-item">

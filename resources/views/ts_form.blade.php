@@ -113,10 +113,10 @@
         }
 
         /*
-                                                                                                                                                                                                                                                                                                                                                                                            .select2-container .select2-dropdown {
-                                                                                                                                                                                                                                                                                                                                                                                                left: auto !important;
-                                                                                                                                                                                                                                                                                                                                                                                                right: 0 !important;
-                                                                                                                                                                                                                                                                                                                                                                                            } */
+                                                                                                                                                                                                                                                                                                                                                                                                .select2-container .select2-dropdown {
+                                                                                                                                                                                                                                                                                                                                                                                                    left: auto !important;
+                                                                                                                                                                                                                                                                                                                                                                                                    right: 0 !important;
+                                                                                                                                                                                                                                                                                                                                                                                                } */
 
         .select2-container--default .select2-search--dropdown .select2-search__field {
             border: 1px solid #ced4da;
@@ -211,7 +211,7 @@
         <div class="col-md-3">
             <div class="row-field">
                 <label for="rs_id">RS ID:</label>
-                <input type="text" class="form-control" id="rs_id" >
+                <input type="text" class="form-control" id="rs_id">
             </div>
 
             <div class="row-field">
@@ -230,9 +230,9 @@
                 <input type="text" class="form-control" id="remarks">
             </div>
             <!-- <div class="row-field">
-                                                                                                                                                                                                                                                                                                                                                                                                <label for="address">Address:</label>
-                                                                                                                                                                                                                                                                                                                                                                                                <input type="text" class="form-control" id="address">
-                                                                                                                                                                                                                                                                                                                                                                                            </div> -->
+                                                                                                                                                                                                                                                                                                                                                                                                    <label for="address">Address:</label>
+                                                                                                                                                                                                                                                                                                                                                                                                    <input type="text" class="form-control" id="address">
+                                                                                                                                                                                                                                                                                                                                                                                                </div> -->
         </div>
 
         <!-- Column 3 -->
@@ -424,6 +424,11 @@
         </div>
     </div>
 
+
+@endsection
+
+
+@section('scripts')
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0/dist/css/select2.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0/dist/js/select2.min.js"></script>
@@ -734,6 +739,7 @@
             $('#rs_serialized_modal').modal('show');
         });
 
+        //
         $(document).on('click', '#save_intransit_btn', function() {
             // alert();
             // console.log(rs_itemized_data);
@@ -946,3 +952,5 @@
         });
     </script>
 @endsection
+
+

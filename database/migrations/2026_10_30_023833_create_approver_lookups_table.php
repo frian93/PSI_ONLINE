@@ -13,9 +13,9 @@ return new class extends Migration
     {
         Schema::create('approver_lookups', function (Blueprint $table) {
             $table->id();
-            $table->string('requestor_id');
-            $table->string('approver_id');
-            $table->string('approver_sequence');
+            $table->string('requestor_id')->nullable();
+            $table->string('approver_id')->nullable();
+            $table->string('approver_sequence')->nullable();
             $table->string('status')->default(1);
             $table->timestamps();
         });

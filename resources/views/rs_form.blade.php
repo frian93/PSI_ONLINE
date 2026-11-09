@@ -180,7 +180,7 @@
                 <select class="form-select" id="rsType">
                     <option selected>Select RS Type</option>
                     <option value="SI">SI</option>
-                    <option value="TS">TS</option>
+                    <option selected value="TS">TS</option>
                     <option value="SI&TS">TS&SI</option>
                     <option value="Pullout">Pull out</option>
                 </select>
@@ -314,6 +314,10 @@
             </div>
         </div>
     </div>
+
+@endsection
+
+@section('scripts')
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="https://cdn.datatables.net/1.12.1/js/jquery.dataTables.min.js"></script>
     <script src="https://cdn.datatables.net/responsive/2.3.0/js/dataTables.responsive.min.js"></script>

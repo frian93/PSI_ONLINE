@@ -59,137 +59,140 @@
 <link rel="stylesheet" href="https://cdn.datatables.net/1.12.1/css/dataTables.bootstrap5.min.css">
 <link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.3.0/css/responsive.bootstrap.min.css">
 @section('content')
-@php
-$startYear = 1998;
-$endYear = now()->year;
-@endphp
-<div class="d-flex justify-content-between align-items-start">
-    <div>
-        <b class="mb-1">DSCRR Monitoring</b>
-    </div>
-</div>
-{{-- loading of changing year --}}
-<div class="d-flex justify-content-end align-items-center mb-2">
-    <div id="monitoringTableLoading" class="d-none me-2">
-        <span class="spinner-border spinner-border-sm text-secondary" role="status" aria-hidden="true"></span>
-        <span class="text-muted small">Loading...</span>
-    </div>
-</div>
-<div class="row g-3">
-    <div class="col-md-2">
-        <div class="filter-box">
-            <label class="form-label">Date From</label>
-            <input type="date" class="form-control form-control-sm" id="filter_date_from">
+    @php
+        $startYear = 1998;
+        $endYear = now()->year;
+    @endphp
+    <div class="d-flex justify-content-between align-items-start">
+        <div>
+            <b class="mb-1">DSCRR Monitoring</b>
         </div>
     </div>
-    <div class="col-md-2">
-        <div class="filter-box">
-            <label class="form-label">Date To</label>
-            <input type="date" class="form-control form-control-sm" id="filter_date_to">
+    {{-- loading of changing year --}}
+    <div class="d-flex justify-content-end align-items-center mb-2">
+        <div id="monitoringTableLoading" class="d-none me-2">
+            <span class="spinner-border spinner-border-sm text-secondary" role="status" aria-hidden="true"></span>
+            <span class="text-muted small">Loading...</span>
         </div>
     </div>
-    <div class="col-md-2">
-        <div class="filter-box">
-            <label class="form-label">Year</label>
-            <select id="monitoringYearFilter" class="form-select form-select-sm">
-                @for ($y = $endYear; $y >= $startYear; $y--)
-                <option value="{{ $y }}" {{ $y === $endYear ? 'selected' : '' }}>
-                    {{ $y }}
-                </option>
-                @endfor
-            </select>
+    <div class="row g-3">
+        <div class="col-md-2">
+            <div class="filter-box">
+                <label class="form-label">Date From</label>
+                <input type="date" class="form-control form-control-sm" id="filter_date_from">
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="filter-box">
+                <label class="form-label">Date To</label>
+                <input type="date" class="form-control form-control-sm" id="filter_date_to">
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="filter-box">
+                <label class="form-label">Year</label>
+                <select id="monitoringYearFilter" class="form-select form-select-sm">
+                    @for ($y = $endYear; $y >= $startYear; $y--)
+                        <option value="{{ $y }}" {{ $y === $endYear ? 'selected' : '' }}>
+                            {{ $y }}
+                        </option>
+                    @endfor
+                </select>
+            </div>
         </div>
     </div>
-</div>
-<br>
-<div class="table-responsive w-100">
-    <table class="table table-sm table-striped table-bordered" id="monitoringTable">
-        <thead>
-            <tr>
-                <th class="p-2">Date</th>
-                @foreach ($branches as $code => $name)
-                <th class="p-2">{{ $name }}</th>
-                @endforeach
-            </tr>
-        </thead>
-    </table>
-</div>
+    <br>
+    <div class="table-responsive w-100">
+        <table class="table table-sm table-striped table-bordered" id="monitoringTable">
+            <thead>
+                <tr>
+                    <th class="p-2">Date</th>
+                    @foreach ($branches as $code => $name)
+                        <th class="p-2">{{ $name }}</th>
+                    @endforeach
+                </tr>
+            </thead>
+        </table>
+    </div>
 
-<div id="itemsModalEmpty" class="text-muted d-none">
-    No itemized rows found for this document.
-</div>
+    <div id="itemsModalEmpty" class="text-muted d-none">
+        No itemized rows found for this document.
+    </div>
 @endsection
 
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-{{-- <link href="https://cdn.datatables.net/v/dt/dt-3.0.1/datatables.min.css" rel="stylesheet">
-<script src="https://cdn.datatables.net/v/dt/dt-3.0.1/datatables.min.js"></script> --}}
-<script src="https://cdn.datatables.net/1.12.1/js/jquery.dataTables.min.js"></script>
-<script src="https://cdn.datatables.net/responsive/2.3.0/js/dataTables.responsive.min.js"></script>
-<script src="https://cdn.datatables.net/1.12.1/js/dataTables.bootstrap5.min.js"></script>
-<script>
-    window.DSCRR_CODE_MODEL_MAP = @json($codeModelMap);
+@section('scripts')
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    {{-- <link href="https://cdn.datatables.net/v/dt/dt-3.0.1/datatables.min.css" rel="stylesheet">
+    <script src="https://cdn.datatables.net/v/dt/dt-3.0.1/datatables.min.js"></script> --}}
+    <script src="https://cdn.datatables.net/1.12.1/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/responsive/2.3.0/js/dataTables.responsive.min.js"></script>
+    <script src="https://cdn.datatables.net/1.12.1/js/dataTables.bootstrap5.min.js"></script>
+    <script>
+        window.DSCRR_CODE_MODEL_MAP = @json($codeModelMap);
 
-    $(document).ready(function() {
+        $(document).ready(function() {
 
-        let columns = [{
-            data: 'date',
-            title: 'Date',
-            defaultContent: ''
-        }];
+            let columns = [{
+                data: 'date',
+                title: 'Date',
+                defaultContent: ''
+            }];
 
-        @foreach($branches as $code => $name)
-        columns.push({
-            data: "{{ strtoupper(trim($name)) }}",
-            title: "{{ $name }}",
-            defaultContent: ''
-        });
-        @endforeach
+            @foreach ($branches as $code => $name)
+                columns.push({
+                    data: "{{ strtoupper(trim($name)) }}",
+                    title: "{{ $name }}",
+                    defaultContent: ''
+                });
+            @endforeach
 
-        let monitoringTable = $('#monitoringTable').DataTable({
+            let monitoringTable = $('#monitoringTable').DataTable({
 
-            destroy: true,
+                destroy: true,
 
-            processing: true,
+                processing: true,
 
-            // IMPORTANT
-            serverSide: false,
+                // IMPORTANT
+                serverSide: false,
 
-            ajax: {
-                url: "{{ route('dscrrMonitoring') }}",
-                data: function(d) {
-                    d.year = $('#monitoringYearFilter').val();
-                }
-            },
+                ajax: {
+                    url: "{{ route('dscrrMonitoring') }}",
+                    data: function(d) {
+                        d.year = $('#monitoringYearFilter').val();
+                    }
+                },
 
-            columns: columns,
+                columns: columns,
 
-            pageLength: 25,
+                pageLength: 25,
 
-            lengthMenu: [
-                [25, 50, 100, 200, 300, 366],
-                [25, 50, 100, 200, 300, 366]
-            ]
-        });
+                lengthMenu: [
+                    [25, 50, 100, 200, 300, 366],
+                    [25, 50, 100, 200, 300, 366]
+                ]
+            });
 
 
-        // Change year
-        $('#monitoringYearFilter').on('change', function() {
+            // Change year
+            $('#monitoringYearFilter').on('change', function() {
 
-            const $filter = $(this);
+                const $filter = $(this);
 
-            $filter.prop('disabled', true);
+                $filter.prop('disabled', true);
 
-            $('#monitoringTableLoading').removeClass('d-none');
+                $('#monitoringTableLoading').removeClass('d-none');
 
-            monitoringTable.ajax.reload(function() {
+                monitoringTable.ajax.reload(function() {
 
-                $filter.prop('disabled', false);
+                    $filter.prop('disabled', false);
 
-                $('#monitoringTableLoading').addClass('d-none');
+                    $('#monitoringTableLoading').addClass('d-none');
 
-            }, true);
-        });
+                }, true);
+            });
 
         });
     </script>
+
+@endsection

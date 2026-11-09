@@ -13,26 +13,27 @@ return new class extends Migration
     {
         Schema::create('transfer_stock_summaries', function (Blueprint $table) {
             $table->id();
-            $table->string('rs_id');
-            $table->string('rs_no');
-            $table->string('ts_no');
-            $table->timestamp('date_process');
-            $table->string('ship_from');
-            $table->string('ship_to');
+            $table->string('rs_id')->nullable();
+            $table->string('rs_no')->nullable();
+            $table->string('ts_no')->nullable();
+            $table->timestamp('date_process')->nullable();
+            $table->string('ship_from')->nullable();
+            $table->string('ship_to')->nullable();
             $table->string('doc_id');
-            $table->string('doc_ref');
+            $table->string('doc_ref')->nullable();
+            $table->string('remarks')->nullable();
 
-            $table->string('approved_by');
-            $table->string('prepared_by');
-            $table->string('picked_by');
-            $table->string('packed_by');
-            $table->string('checked_by');
-            $table->string('released_by');
-            $table->string('delivered_by');
-            $table->string('received_by');
-            $table->string('ts_status');
+            $table->string('approved_by')->nullable();
+            $table->string('prepared_by')->nullable();
+            $table->string('picked_by')->nullable();
+            $table->string('packed_by')->nullable();
+            $table->string('checked_by')->nullable();
+            $table->string('released_by')->nullable();
+            $table->string('delivered_by')->nullable();
+            $table->string('received_by')->nullable();
+            $table->string('ts_status')->nullable();
             $table->string('status')->default(1);
-            
+
             $table->timestamps();
         });
     }

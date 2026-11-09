@@ -111,6 +111,7 @@ Route::post('/print_ts', [TSFormController::class, 'print_ts'])->name('print_ts'
 Route::get('/display_serialized_items', [TSFormController::class, 'display_serialized_items'])->name('display_serialized_items');
 Route::post('/save_intransit_ts', [TSFormController::class, 'save_intransit_ts'])->name('save_intransit_ts');
 Route::post('/save_serialized', [TSFormController::class, 'save_serialized'])->name('save_serialized');
+Route::get('/show_ts_monitoring', [TSFormController::class, 'show_ts_monitoring'])->name('show_ts_monitoring');
 
 
 Route::get('/show_picker_form_page', [PickingController::class, 'show_picker_form_page'])->name('show_picker_form_page');

@@ -10,6 +10,7 @@ use App\Models\RS_Itemized;
 use App\Models\RS_Serialized;
 use App\Models\RS_Summary;
 use App\Models\TransferStockItemized;
+use App\Models\TransferStockSerialized;
 use App\Models\TransferStockSummary;
 use App\Models\User;
 use Dompdf\Dompdf;
@@ -28,7 +29,6 @@ use PhpOffice\PhpSpreadsheet\Writer\Html as HtmlWriter;
 use PhpOffice\PhpSpreadsheet\Writer\Pdf\Mpdf as PdfWriter;
 use Yajra\DataTables\Facades\DataTables;
 
-
 class TSFormController extends Controller
 {
     //
@@ -44,6 +44,13 @@ class TSFormController extends Controller
 
         return view('ts_form', compact(['rs_no', 'warehouse_emp']));
     }
+
+    public function show_ts_monitoring()
+    {
+
+        return view('ts_monitoring');
+    }
+
 
     public function get_rs_data(Request $request)
     {
@@ -333,6 +340,14 @@ class TSFormController extends Controller
     {
 
         // dd($request->all());
+
+        $rs_serialize = RS_Serialized::where('status', '1')
+            ->where('rs_id', $request->rs_id)
+            ->where('rs_no', $request->rs_no)
+            ->get();
+        // dd($rs_serialize);
+
+        // return;
         // $request->validate([
         //     'rs_id' => 'required',
         //     'rs_no' => 'required',
@@ -383,6 +398,18 @@ class TSFormController extends Controller
                         'lc'         => $rs_item['lc'],
                         'wa'         => $rs_item['wa'],
                         'ap'         => $rs_item['ap'],
+                    ]);
+                }
+
+                foreach ($rs_serialize as $serialized_rs) {
+                    TransferStockSerialized::create([
+                        'ts_id' => $ts_sum->id,
+                        'ts_no'      => $ts_sum->ts_no,
+                        'rs_no'        => $request->rs_no,
+                        'rs_id'        => $request->rs_id,
+                        'mcode'        => $serialized_rs['mcode'],
+                        'serial_number'        => $serialized_rs['serial_number'],
+
                     ]);
                 }
             }
