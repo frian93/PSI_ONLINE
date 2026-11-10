@@ -1,6 +1,6 @@
 @extends('layout.app')
 @section('title', 'DSCRR')
-@section('content')
+@section('styles')
     <link rel="stylesheet" href="https://cdn.datatables.net/1.12.1/css/dataTables.bootstrap5.min.css">
     <link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.3.0/css/responsive.bootstrap.min.css">
     <style>
@@ -33,6 +33,11 @@
             line-height: 1.8;
         }
     </style>
+
+@endsection
+@section('content')
+
+
     <div class="d-flex justify-content-between align-items-start mb-2">
         <div>
             <b class="mb-1">Inventory</b>

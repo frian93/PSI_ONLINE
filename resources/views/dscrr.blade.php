@@ -1,255 +1,255 @@
 @extends('layout.app')
 @section('title', 'DSCRR')
-
-<style>
-    /* color the invalid in dsc */
-    /* Invalid / mismatched cell — light red/pink instead of harsh red */
-    #blocks-container .dscrr-invalid-cell {
-        /* color: #b3261e; */
-        color: #0c0808;
-        background-color: #fde8e8;
-        font-weight: 600;
-        border-radius: 3px;
-    }
-
-    #blocks-container .dscrr-invalid-cell-amount {
-        /* color: #b3261e; */
-        /* color: #f35555; */
-        color: #0c0808;
-        background-color: #fde8e8;
-        font-weight: 600;
-        border-radius: 3px;
-    }
-
-    /* "Expected (Dlist)" reference row shown under a mismatched ITEMS row */
-    #blocks-container .dscrr-expected-row td {
-        /* background-color: #fff5f5; */
-        /* background-color: #fcd3d3; */
-        /* background-color: #fff3cd; */
-        background-color: #F5C5C2;
-
-        color: black;
-        /* color: #c0605c; */
-        /* font-style: italic; */
-        font-size: 0.85em;
-        border-top: none;
-    }
-
-    #blocks-container .dscrr-expected-label {
-        font-weight: 600;
-        white-space: nowrap;
-        /* color: #b3261e; */
-        color: #b40f06;
-
-
-    }
-</style>
-<style>
-    /* Compact, Excel-like styling for the DSCRR preview tables */
-    #blocks-container table.dscrr-table {
-        font-family: 'Arial Narrow', Arial, sans-serif;
-        font-size: 11px;
-        line-height: 1.15;
-        margin-bottom: 0;
-    }
-
-    #blocks-container table.dscrr-table th,
-    #blocks-container table.dscrr-table td {
-        padding: 2px 5px;
-        border: 1px solid #c9c9c9;
-        white-space: nowrap;
-    }
-
-    #blocks-container table.dscrr-table thead th {
-        font-weight: 700;
-        text-align: center;
-        vertical-align: middle;
-    }
-
-    #blocks-container table.dscrr-table tbody tr.dscrr-total-row td {
-        font-weight: 700;
-        /* background-color removed from here — each block sets its own below */
-    }
-
-    #blocks-container table.dscrr-transaction thead th {
-        background-color: #fff9c4;
-        /* light yellow */
-    }
-
-    #blocks-container table.dscrr-transaction tbody tr.dscrr-total-row td {
-        background-color: color-mix(in srgb, #fff9c4 60%, #ffffff);
-    }
-
-    #blocks-container table.dscrr-collection thead th {
-        background-color: #d9f2d9;
-        /* light green */
-    }
-
-    #blocks-container table.dscrr-collection tbody tr.dscrr-total-row td {
-        background-color: color-mix(in srgb, #d9f2d9 60%, #ffffff);
-    }
-
-    #blocks-container table.dscrr-items thead th {
-        background-color: #ead9f2;
-        /* light violet */
-    }
-
-    #blocks-container table.dscrr-items tbody tr.dscrr-total-row td {
-        background-color: color-mix(in srgb, #ead9f2 60%, #ffffff);
-    }
-
-    /* end */
-
-    /* table */
-    #monitoringTable th,
-    #monitoringTable td {
-        border: 1px solid #dee2e6;
-        /* light gray border */
-    }
-
-    /* table */
-    /* modal */
-    .modal-95 {
-        width: 95vw !important;
-        max-width: 95vw !important;
-    }
-
-    .modal-95 .modal-content {
-        height: 95vh !important;
-    }
-
-    .modal-95 .modal-body {
-        overflow-y: auto;
-    }
-
-    /* endmodal */
-
-    #preview-wrapper {
-        display: block;
-        margin-top: 1rem;
-    }
-
-    #summary-table td,
-    #summary-table th {
-        vertical-align: middle;
-        font-size: 0.9rem;
-    }
-
-    #itemsModalTable th,
-    #itemsModalTable td {
-        font-size: 0.85rem;
-        vertical-align: middle;
-    }
-
-    .sheet-heading {
-        font-weight: 600;
-        margin-top: 1rem;
-    }
-
-    #preview-empty {
-        display: none;
-    }
-
-    #upload-overlay {
-        display: none;
-        position: fixed;
-        inset: 0;
-        background: rgba(255, 255, 255, 0.85);
-        z-index: 2000;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        padding: 1rem;
-        text-align: center;
-    }
-
-    #upload-overlay .spinner-border {
-        width: 3rem;
-        height: 3rem;
-    }
-
-    #upload-overlay p {
-        margin-top: 1rem;
-        font-weight: 500;
-    }
-
-    #itemsModal .modal-dialog-centered {
-        margin-top: -6vh;
-    }
-
-    @media (max-width: 575.98px) {
-        #itemsModal .modal-dialog-centered {
-            margin-top: 0;
-            /* modal-fullscreen-sm-down handles phones */
-        }
-    }
-
-    @media (max-width: 767.98px) {
-        #upload-form-row>[class*="col-"]:last-child {
-            margin-top: 0.75rem;
+@section('styles')
+    <style>
+        /* color the invalid in dsc */
+        /* Invalid / mismatched cell — light red/pink instead of harsh red */
+        #blocks-container .dscrr-invalid-cell {
+            /* color: #b3261e; */
+            color: #0c0808;
+            background-color: #fde8e8;
+            font-weight: 600;
+            border-radius: 3px;
         }
 
-        #upload-btn {
-            width: 100%;
+        #blocks-container .dscrr-invalid-cell-amount {
+            /* color: #b3261e; */
+            /* color: #f35555; */
+            color: #0c0808;
+            background-color: #fde8e8;
+            font-weight: 600;
+            border-radius: 3px;
         }
-    }
 
-    .dscrr-header {
-        flex-wrap: wrap;
-        row-gap: 0.5rem;
-    }
+        /* "Expected (Dlist)" reference row shown under a mismatched ITEMS row */
+        #blocks-container .dscrr-expected-row td {
+            /* background-color: #fff5f5; */
+            /* background-color: #fcd3d3; */
+            /* background-color: #fff3cd; */
+            background-color: #F5C5C2;
 
-    .dscrr-subtitle {
-        font-size: 0.85rem;
-        color: #6c757d;
-        margin-top: 0.15rem;
-    }
+            color: black;
+            /* color: #c0605c; */
+            /* font-style: italic; */
+            font-size: 0.85em;
+            border-top: none;
+        }
 
-    .view-items-btn {
-        white-space: nowrap;
-    }
+        #blocks-container .dscrr-expected-label {
+            font-weight: 600;
+            white-space: nowrap;
+            /* color: #b3261e; */
+            color: #b40f06;
 
-    @media (max-width: 575.98px) {
+
+        }
+    </style>
+    <style>
+        /* Compact, Excel-like styling for the DSCRR preview tables */
+        #blocks-container table.dscrr-table {
+            font-family: 'Arial Narrow', Arial, sans-serif;
+            font-size: 11px;
+            line-height: 1.15;
+            margin-bottom: 0;
+        }
+
+        #blocks-container table.dscrr-table th,
+        #blocks-container table.dscrr-table td {
+            padding: 2px 5px;
+            border: 1px solid #c9c9c9;
+            white-space: nowrap;
+        }
+
+        #blocks-container table.dscrr-table thead th {
+            font-weight: 700;
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        #blocks-container table.dscrr-table tbody tr.dscrr-total-row td {
+            font-weight: 700;
+            /* background-color removed from here — each block sets its own below */
+        }
+
+        #blocks-container table.dscrr-transaction thead th {
+            background-color: #fff9c4;
+            /* light yellow */
+        }
+
+        #blocks-container table.dscrr-transaction tbody tr.dscrr-total-row td {
+            background-color: color-mix(in srgb, #fff9c4 60%, #ffffff);
+        }
+
+        #blocks-container table.dscrr-collection thead th {
+            background-color: #d9f2d9;
+            /* light green */
+        }
+
+        #blocks-container table.dscrr-collection tbody tr.dscrr-total-row td {
+            background-color: color-mix(in srgb, #d9f2d9 60%, #ffffff);
+        }
+
+        #blocks-container table.dscrr-items thead th {
+            background-color: #ead9f2;
+            /* light violet */
+        }
+
+        #blocks-container table.dscrr-items tbody tr.dscrr-total-row td {
+            background-color: color-mix(in srgb, #ead9f2 60%, #ffffff);
+        }
+
+        /* end */
+
+        /* table */
+        #monitoringTable th,
+        #monitoringTable td {
+            border: 1px solid #dee2e6;
+            /* light gray border */
+        }
+
+        /* table */
+        /* modal */
+        .modal-95 {
+            width: 95vw !important;
+            max-width: 95vw !important;
+        }
+
+        .modal-95 .modal-content {
+            height: 95vh !important;
+        }
+
+        .modal-95 .modal-body {
+            overflow-y: auto;
+        }
+
+        /* endmodal */
+
+        #preview-wrapper {
+            display: block;
+            margin-top: 1rem;
+        }
 
         #summary-table td,
-        #summary-table th,
-        #itemsModalTable th,
-        #itemsModalTable td {
-            font-size: 0.8rem;
+        #summary-table th {
+            vertical-align: middle;
+            font-size: 0.9rem;
         }
 
-        .card-body {
-            padding: 1rem 0.75rem;
+        #itemsModalTable th,
+        #itemsModalTable td {
+            font-size: 0.85rem;
+            vertical-align: middle;
+        }
+
+        .sheet-heading {
+            font-weight: 600;
+            margin-top: 1rem;
+        }
+
+        #preview-empty {
+            display: none;
+        }
+
+        #upload-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.85);
+            z-index: 2000;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            text-align: center;
         }
 
         #upload-overlay .spinner-border {
-            width: 2.5rem;
-            height: 2.5rem;
+            width: 3rem;
+            height: 3rem;
         }
 
         #upload-overlay p {
-            font-size: 0.95rem;
+            margin-top: 1rem;
+            font-weight: 500;
         }
 
-        #itemsModal .modal-footer .btn {
-            width: 100%;
+        #itemsModal .modal-dialog-centered {
+            margin-top: -6vh;
         }
-    }
 
-    #blocks-container table.dscrr-table {
-        font-size: 13px !important;
-    }
-</style>
-<style>
-    .big-check {
-        font-size: 25px;
-        color: green;
-    }
-</style>
+        @media (max-width: 575.98px) {
+            #itemsModal .modal-dialog-centered {
+                margin-top: 0;
+                /* modal-fullscreen-sm-down handles phones */
+            }
+        }
+
+        @media (max-width: 767.98px) {
+            #upload-form-row>[class*="col-"]:last-child {
+                margin-top: 0.75rem;
+            }
+
+            #upload-btn {
+                width: 100%;
+            }
+        }
+
+        .dscrr-header {
+            flex-wrap: wrap;
+            row-gap: 0.5rem;
+        }
+
+        .dscrr-subtitle {
+            font-size: 0.85rem;
+            color: #6c757d;
+            margin-top: 0.15rem;
+        }
+
+        .view-items-btn {
+            white-space: nowrap;
+        }
+
+        @media (max-width: 575.98px) {
+
+            #summary-table td,
+            #summary-table th,
+            #itemsModalTable th,
+            #itemsModalTable td {
+                font-size: 0.8rem;
+            }
+
+            .card-body {
+                padding: 1rem 0.75rem;
+            }
+
+            #upload-overlay .spinner-border {
+                width: 2.5rem;
+                height: 2.5rem;
+            }
+
+            #upload-overlay p {
+                font-size: 0.95rem;
+            }
+
+            #itemsModal .modal-footer .btn {
+                width: 100%;
+            }
+        }
+
+        #blocks-container table.dscrr-table {
+            font-size: 13px !important;
+        }
+    </style>
+    <style>
+        .big-check {
+            font-size: 25px;
+            color: green;
+        }
+    </style>
 
 
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" />
-
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" />
+@endsection
 @section('content')
 
     <div class="d-flex justify-content-between align-items-start mb-3 dscrr-header">
@@ -1515,4 +1515,3 @@
     </script>
 
 @endsection
-

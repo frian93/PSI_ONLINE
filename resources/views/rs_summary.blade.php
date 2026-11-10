@@ -1,7 +1,6 @@
 @extends('layout.app')
 @section('title', 'RS Summary')
-
-@section('content')
+@section('styles')
     <link rel="stylesheet" href="https://cdn.datatables.net/1.12.1/css/dataTables.bootstrap5.min.css">
     <link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.3.0/css/responsive.bootstrap.min.css">
     <style>
@@ -75,6 +74,11 @@
             font-size: 0.85rem;
         }
     </style>
+
+@endsection
+
+
+@section('content')
 
     <div class="d-flex justify-content-between align-items-center mb-2">
         <b class="mb-0">Requisition Slip Summary</b>

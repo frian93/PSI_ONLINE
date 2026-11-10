@@ -1,63 +1,67 @@
 @extends('layout.app')
 @section('title', 'DSCRR Monitoring')
-{{-- <style>
-    /* Compact-but-bigger, Excel-like styling for the monitoring table */
-    #monitoringTable {
-        font-family: 'Arial Narrow', Arial, sans-serif;
-        font-size: 15px;
-        line-height: 1.4;
-    }
 
-    #monitoringTable th,
-    #monitoringTable td {
-        border: 1px solid #dee2e6;
-        padding: 8px 14px;
-        white-space: nowrap;
-        text-align: center;
-        vertical-align: middle;
-    }
+@section('styles')
+    {{-- <style>
+                /* Compact-but-bigger, Excel-like styling for the monitoring table */
+                #monitoringTable {
+                    font-family: 'Arial Narrow', Arial, sans-serif;
+                    font-size: 15px;
+                    line-height: 1.4;
+                }
 
-    #monitoringTable thead th {
-        background-color: #f1f1f1;
-        font-weight: 700;
-        font-size: 16px;
-        position: sticky;
-        top: 0;
-        z-index: 1;
-    }
+                #monitoringTable th,
+                #monitoringTable td {
+                    border: 1px solid #dee2e6;
+                    padding: 8px 14px;
+                    white-space: nowrap;
+                    text-align: center;
+                    vertical-align: middle;
+                }
 
-    #monitoringTable td:first-child,
-    #monitoringTable th:first-child {
-        text-align: left;
-        white-space: nowrap;
-    }
+                #monitoringTable thead th {
+                    background-color: #f1f1f1;
+                    font-weight: 700;
+                    font-size: 16px;
+                    position: sticky;
+                    top: 0;
+                    z-index: 1;
+                }
 
-    #monitoringTable tbody tr:hover {
-        background-color: #eef6ff;
-    }
+                #monitoringTable td:first-child,
+                #monitoringTable th:first-child {
+                    text-align: left;
+                    white-space: nowrap;
+                }
 
-    .big-check {
-        font-size: 18px;
-        color: green;
-    }
-</style> --}}
-<style>
-    #monitoringTable {
-        width: 100% !important;
-        table-layout: auto;
-    }
+                #monitoringTable tbody tr:hover {
+                    background-color: #eef6ff;
+                }
 
-    #monitoringTable td,
-    #monitoringTable th {
-        white-space: nowrap;
-        padding: 4px 10px;
-        line-height: 1.2;
-    }
-</style>
+                .big-check {
+                    font-size: 18px;
+                    color: green;
+                }
+            </style> --}}
+    <style>
+        #monitoringTable {
+            width: 100% !important;
+            table-layout: auto;
+        }
 
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" />
-<link rel="stylesheet" href="https://cdn.datatables.net/1.12.1/css/dataTables.bootstrap5.min.css">
-<link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.3.0/css/responsive.bootstrap.min.css">
+        #monitoringTable td,
+        #monitoringTable th {
+            white-space: nowrap;
+            padding: 4px 10px;
+            line-height: 1.2;
+        }
+    </style>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" />
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.12.1/css/dataTables.bootstrap5.min.css">
+    <link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.3.0/css/responsive.bootstrap.min.css">
+
+@endsection
 @section('content')
     @php
         $startYear = 1998;

@@ -1,6 +1,6 @@
 @extends('layout.app')
 @section('title', 'RS Form')
-@section('content')
+@section('styles')
     <link rel="stylesheet" href="https://cdn.datatables.net/1.12.1/css/dataTables.bootstrap5.min.css">
     <link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.3.0/css/responsive.bootstrap.min.css">
     <style>
@@ -149,6 +149,9 @@
 
         /* Freeze both header rows */
     </style>
+@endsection
+@section('content')
+
     <div class="d-flex justify-content-between align-items-center mb-2">
         <b class="mb-0">Arrival Form (Receiving POB)</b>
     </div>
@@ -201,9 +204,9 @@
                 <input type="text" class="form-control" id="remarks">
             </div>
             <!-- <div class="row-field">
-                <label for="address">Address:</label>
-                <input type="text" class="form-control" id="address">
-            </div> -->
+                        <label for="address">Address:</label>
+                        <input type="text" class="form-control" id="address">
+                    </div> -->
         </div>
 
         <!-- Column 3 -->
@@ -281,16 +284,16 @@
                 </tr>
             </tbody>
             <!-- <tfoot>
-                <tr>
-                    <td></td>
-                    <td></td>
-                    <td></td>
-                    <td></td>
-                    <td></td>
-                    <td></td>
-                    <td></td>
-                </tr>
-            </tfoot> -->
+                        <tr>
+                            <td></td>
+                            <td></td>
+                            <td></td>
+                            <td></td>
+                            <td></td>
+                            <td></td>
+                            <td></td>
+                        </tr>
+                    </tfoot> -->
         </table>
     </div>
 

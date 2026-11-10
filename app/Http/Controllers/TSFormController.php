@@ -366,7 +366,7 @@ class TSFormController extends Controller
                 'date_process' => $request->tdate,
                 'ship_from'    => $request->source,
                 'ship_to'      => $request->destination,
-                'doc_id'       => $request->doc_ref,
+                'doc_id'       => $request->ts_no,
                 'doc_ref'      => $request->doc_ref,
                 'prepared_by'  => $request->prepared_by_id,
                 'approved_by'  => $request->approved_by_id,
@@ -380,6 +380,10 @@ class TSFormController extends Controller
             ]);
 
             if ($ts_sum) {
+
+                $update_rs = RS_Summary::where('status', '1')->where('rs_type', 'TS')->where('id', $request->rs_id)->where('rs_no',  $request->rs_no)->update([
+                    'rs_status' => 'Done TS'
+                ]);
 
                 foreach ($request->rs_itemized_data as $rs_item) {
 
@@ -403,12 +407,12 @@ class TSFormController extends Controller
 
                 foreach ($rs_serialize as $serialized_rs) {
                     TransferStockSerialized::create([
-                        'ts_id' => $ts_sum->id,
-                        'ts_no'      => $ts_sum->ts_no,
-                        'rs_no'        => $request->rs_no,
-                        'rs_id'        => $request->rs_id,
-                        'mcode'        => $serialized_rs['mcode'],
-                        'serial_number'        => $serialized_rs['serial_number'],
+                        'ts_id'          => $ts_sum->id,
+                        'ts_no'          => $ts_sum->ts_no,
+                        'rs_no'          => $request->rs_no,
+                        'rs_id'          => $request->rs_id,
+                        'mcode'          => $serialized_rs['mcode'],
+                        'serial_number'  => $serialized_rs['serial_number'],
 
                     ]);
                 }
@@ -430,9 +434,6 @@ class TSFormController extends Controller
             ], 500);
         }
     }
-
-
-
 
 
     public function save_serialized(Request $request)
@@ -515,5 +516,53 @@ class TSFormController extends Controller
                 'error' => $e->getMessage()
             ], 500);
         }
+    }
+
+
+    public function display_ts_monitoring(Request $request)
+    {
+
+        $data = TransferStockSummary::where('status', '1')->get();
+
+        // dd($data);
+
+        return DataTables::of($data)
+            ->addIndexColumn()
+            ->addcolumn('action', function ($row) {
+                return '<button type="button" class="btn btn-outline-secondary btn-sm btn_view_ts" 
+                data-ts-id="' . $row->id . '" data-ts-no="' . $row->ts_no . '" data-rs-id="' . $row->rs_id . '" data-rs-no="' . $row->rs_no . '" >
+                View</button> '
+
+                    . ' <button type="button" class="btn btn-outline-secondary btn-sm btn_print_ts">Print</button>';
+            })
+            ->addcolumn('status', function ($row) {
+                return $row->ts_status;
+            })
+
+            ->addColumn('no', function ($row) {
+                static $count = 0;
+                return ++$count;
+            })
+            ->addColumn('prepared_by', function ($row) {
+                // return $row->prepared_by;
+                $prep_by = User::where('status', '1')->where('id', $row->prepared_by)->first();
+                return $prep_by->name;
+            })
+
+            ->addColumn('date_process', function ($row) {
+                return \Carbon\Carbon::parse($row->date_process)->format('m-d-y');
+            })
+
+
+
+            ->rawColumns(['action', 'status'])
+            ->make(true);
+    }
+
+    public function get_ts_details(Request $request)
+    {
+        dd($request->all());
+
+        return;
     }
 }

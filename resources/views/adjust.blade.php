@@ -1,6 +1,6 @@
 @extends('layout.app')
 @section('title', 'RS Form')
-@section('content')
+@section('styles')
     <link rel="stylesheet" href="https://cdn.datatables.net/1.12.1/css/dataTables.bootstrap5.min.css">
     <link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.3.0/css/responsive.bootstrap.min.css">
     <style>
@@ -131,6 +131,10 @@
             padding: .3rem .5rem !important;
         }
     </style>
+@endsection
+@section('content')
+
+
     <div class="d-flex justify-content-between align-items-center mb-2">
         <b class="mb-0">Adjust Form</b>
     </div>
@@ -175,9 +179,9 @@
                 <input type="text" class="form-control" id="remarks">
             </div>
             <!-- <div class="row-field">
-                <label for="address">Address:</label>
-                <input type="text" class="form-control" id="address">
-            </div> -->
+                            <label for="address">Address:</label>
+                            <input type="text" class="form-control" id="address">
+                        </div> -->
         </div>
 
         <!-- Column 3 -->
@@ -596,7 +600,8 @@
                         $(`#rs_serialized_table tbody .g-serial_number[data-mcode="${entry.mcode}"]`)
                             .each(function() {
                                 if (!$(this)
-                                .val()) { // only fill empty fields, skip already-filled ones
+                                    .val()
+                                ) { // only fill empty fields, skip already-filled ones
                                     $(this).val(entry.serial_number).trigger('change');
                                     return false; // break out of .each after filling one
                                 }

@@ -329,6 +329,7 @@
             /* 14px */
         }
     </style>
+    @yield('styles')
 </head>
 
 <body>

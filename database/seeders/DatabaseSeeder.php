@@ -36,6 +36,7 @@ class DatabaseSeeder extends Seeder
                 'password' => Hash::make('12333'),
                 'role' => ('1'),
                 'status' => ('1'),
+                'branch' => ('WH1'),
             ],
             [
                 'name' => 'Jean',
@@ -44,6 +45,8 @@ class DatabaseSeeder extends Seeder
                 'password' => Hash::make('12333'),
                 'role' => ('3'),
                 'status' => ('1'),
+                'branch' => ('HMM'),
+
             ],
             [
                 'name' => 'Management',
@@ -52,6 +55,8 @@ class DatabaseSeeder extends Seeder
                 'password' => Hash::make('12333'),
                 'role' => ('2'),
                 'status' => ('1'),
+                'branch' => ('WH1'),
+
             ],
 
             [
