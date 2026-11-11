@@ -4,6 +4,21 @@
     <link rel="stylesheet" href="https://cdn.datatables.net/1.12.1/css/dataTables.bootstrap5.min.css">
     <link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.3.0/css/responsive.bootstrap.min.css">
 
+    <style>
+        /* para maliit ang labels and textboxes */
+        .ts-info label {
+            font-size: 10px;
+            min-width: 65px;
+            margin-bottom: 0;
+        }
+
+        .ts-info input {
+            height: 25px;
+            font-size: 10px;
+            padding: 2px 6px;
+        }
+    </style>
+
 @endsection
 @section('content')
     <div class="d-flex justify-content-between align-items-center mb-2">
@@ -47,6 +62,27 @@
 
                     <h6>Transfer Stock Information</h6>
 
+                    <div class="d-flex justify-content-start gap-2 mt-3 mb-3">
+
+
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="btn_receive">
+                            <i class="fas fa-undo"></i> Receive
+                        </button>
+
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="btn_return_source">
+                            <i class="fas fa-undo"></i> Return to Source
+                        </button>
+
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="btn_save_received">
+                            <i class="fas fa-save"></i> Save
+                        </button>
+
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="btn_cancel_ts">
+                            <i class="fas fa-times"></i> Cancel
+                        </button>
+
+                    </div>
+
                     <div hidden>
                         <label for="ts_id">ts_id</label>
                         <input type="text" name="ts_id" id="ts_id">
@@ -58,8 +94,60 @@
                         <input type="text" name="rs_no" id="rs_no">
                     </div>
 
+                    <div class="row g-2 mt-2 mb-3 ts-info">
+
+                        <!-- GROUP 1: DATE & SOURCE -->
+                        <div class="col-md-2">
+                            <div class="d-flex align-items-center gap-1 mb-2">
+                                <label for="ts_date">Date:</label>
+                                <input type="text" class="form-control form-control-sm" id="ts_date" readonly>
+                            </div>
+
+                            <div class="d-flex align-items-center gap-1">
+                                <label for="ts_source">Source:</label>
+                                <input type="text" class="form-control form-control-sm" id="ts_source" readonly>
+                            </div>
+                        </div>
+
+                        <!-- GROUP 2: DOC ID, DOC REF & REMARKS -->
+                        <div class="col-md-2">
+                            <div class="d-flex align-items-center gap-1 mb-2">
+                                <label for="ts_doc_id">Doc ID:</label>
+                                <input type="text" class="form-control form-control-sm" id="ts_doc_id" readonly>
+                            </div>
+
+                            <div class="d-flex align-items-center gap-1 mb-2">
+                                <label for="ts_doc_ref">Doc Ref:</label>
+                                <input type="text" class="form-control form-control-sm" id="ts_doc_ref" readonly>
+                            </div>
+
+                            <div class="d-flex align-items-center gap-1">
+                                <label for="ts_remarks">Remarks:</label>
+                                <input type="text" class="form-control form-control-sm" id="ts_remarks" readonly>
+                            </div>
+                        </div>
+
+                        <!-- GROUP 3: PERSONNEL -->
+                        <div class="col-md-2">
+                            <div class="d-flex align-items-center gap-1 mb-2">
+                                <label for="ts_prepared_by">Prepared By:</label>
+                                <input type="text" class="form-control form-control-sm" id="ts_prepared_by" readonly>
+                            </div>
+
+                            <div class="d-flex align-items-center gap-1 mb-2">
+                                <label for="ts_delivered_by">Delivered By:</label>
+                                <input type="text" class="form-control form-control-sm" id="ts_delivered_by" readonly>
+                            </div>
+
+                            <div class="d-flex align-items-center gap-1">
+                                <label for="ts_received_by">Received By:</label>
+                                <input type="text" class="form-control form-control-sm" id="ts_received_by" readonly>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="table-responsive">
-                        <table class="table table-bordered">
+                        <table class="table table-bordered dt-responsive" id="ts_tbl_serialized">
                             <thead>
                                 <tr>
                                     <th>No.</th>
@@ -73,7 +161,7 @@
                                     {{-- serial number magkakasama per mcode saka quantity --}}
                                 </tr>
                             </thead>
-                            <tbody id="ts_details_body">
+                            <tbody>
                             </tbody>
                         </table>
                     </div>
@@ -169,7 +257,7 @@
                 $('#ts_no').val(ts_no)
                 $('#rs_id').val(rs_id)
                 $('#rs_no').val(rs_no)
-
+                $('#view_ts_modal').modal('show');
                 $.ajax({
                     url: "{{ route('get_ts_details') }}",
                     type: 'POST',
@@ -180,18 +268,125 @@
                         rs_no,
                         _token: '{{ csrf_token() }}'
                     },
+
                     success: function(rs) {
                         console.log(rs)
+
+
+                        if ($.fn.DataTable.isDataTable('#ts_tbl_serialized')) {
+                            $('#ts_tbl_serialized').DataTable().destroy();
+                        }
+
+                        $('#ts_tbl_serialized').DataTable({
+                            processing: true,
+                            responsive: true,
+                            data: rs.data,
+
+                            columns: [{
+                                    data: 'no'
+                                },
+                                {
+                                    data: 'mcode'
+                                },
+                                {
+                                    data: 'mname'
+                                },
+                                {
+                                    data: 'free_guide'
+                                },
+                                {
+                                    data: 'qty'
+                                },
+                                {
+                                    data: 'received'
+                                },
+                                {
+                                    data: 'srp'
+                                },
+                                {
+                                    data: 'serial_number'
+                                },
+
+
+
+                            ]
+
+                        })
+
+
                     }
                 })
 
-                $('#view_ts_modal').modal('show');
+
 
             })
 
             $(document).on('click', '.btn_print_ts', function() {
                 // alert()
             })
+
+
+            $(document).on('click', '#btn_save_received', function() {
+                let items = [];
+
+                // .$() searches all pages of the DataTable, not just the visible one
+                $('#ts_tbl_serialized').DataTable().$('.received-input').each(function() {
+                    let val = $(this).val();
+                    if (val === '') return; // skip empty inputs
+
+                    items.push({
+                        id: $(this).data('id'),
+                        ts_id: $(this).data('ts-id'),
+                        ts_no: $(this).data('ts-no'),
+                        mcode: $(this).data('mcode'),
+                        received_qty: val
+                    });
+                });
+
+                if (items.length === 0) {
+                    alert('Please enter at least one received quantity.');
+                    return;
+                }
+
+                $.ajax({
+                    url: "{{ route('save_received_qty') }}",
+                    type: 'POST',
+                    data: {
+                        _token: '{{ csrf_token() }}',
+                        items: items
+                    },
+                    success: function(res) {
+                        alert(res.message);
+                        loadTsDetails(); // reload the table with the saved values
+                    },
+                    error: function(xhr) {
+                        alert(xhr.responseJSON?.message ?? 'Something went wrong.');
+                    }
+                });
+            });
+
+            $(document).on('click', '#btn_receive', function() {
+                $.ajax({
+                    url: "{{ route('received_ts') }}",
+                    type: 'POST',
+                    data: {
+                        ts_id: $('#ts_id').val(),
+                        ts_no: $('#ts_no').val(),
+                        rs_id: $('#rs_id').val(),
+                        rs_no: $('#rs_no').val(),
+                        status: 'Received',
+                        _token: '{{ csrf_token() }}'
+                    },
+                    success: function(res) {
+                        alert(res.message);
+                        $('#view_ts_modal').modal('hide');
+                        // reload your main TS list here so the status updates
+                    },
+                    error: function(xhr) {
+                        alert(xhr.responseJSON?.message ?? 'Something went wrong.');
+                    }
+                });
+            });
 
         });
     </script>

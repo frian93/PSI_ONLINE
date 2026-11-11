@@ -9,4 +9,9 @@ class TransferStockItemized extends Model
 {
     use HasFactory;
     protected $guarded = [];
+
+
+    public function itemSerialized(){
+        return $this->hasMany(TransferStockSerialized::class, 'ts_id', 'ts_id');
+    }
 }

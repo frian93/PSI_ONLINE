@@ -23,6 +23,7 @@ return new class extends Migration
             $table->string('free_guide')->nullable();
             $table->string('qty')->nullable();
             $table->string('final_qty')->nullable();
+            $table->string('received_qty')->nullable(); //for receiver
             $table->string('unit_price')->nullable();
             $table->string('srp')->nullable();
             $table->string('lc')->nullable(); //lesscash

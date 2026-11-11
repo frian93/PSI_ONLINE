@@ -340,6 +340,7 @@ class TSFormController extends Controller
     {
 
         // dd($request->all());
+        // return;
 
         $rs_serialize = RS_Serialized::where('status', '1')
             ->where('rs_id', $request->rs_id)
@@ -376,6 +377,7 @@ class TSFormController extends Controller
                 'released_by'  => $request->released_by,
                 'delivered_by' => $request->delivered_by,
                 'received_by'  => $request->received_by,
+                'remarks'      => $request->remarks,
                 'ts_status'    => 'In Transit',
             ]);
 
@@ -385,7 +387,29 @@ class TSFormController extends Controller
                     'rs_status' => 'Done TS'
                 ]);
 
-                foreach ($request->rs_itemized_data as $rs_item) {
+                // foreach ($request->rs_itemized_data as $rs_item) {
+
+                //     TransferStockItemized::create([
+                //         'ts_id'      => $ts_sum->id,
+                //         'ts_no'      => $ts_sum->ts_no,
+                //         'rs_id'      => $rs_item['rs_id'],
+                //         'rs_no'      => $rs_item['rs_no'],
+                //         'mcode'      => $rs_item['mcode'],
+                //         'mname'      => $rs_item['model_name'],
+                //         'free_guide' => $rs_item['free_guide'],
+                //         'qty'        => $rs_item['qty'],
+                //         'final_qty'  => $rs_item['final_qty'],
+                //         'unit_price' => $rs_item['unit_price'],
+                //         'srp'        => $rs_item['srp'],
+                //         'lc'         => $rs_item['lc'],
+                //         'wa'         => $rs_item['wa'],
+                //         'ap'         => $rs_item['ap'],
+                //     ]);
+                // }
+
+                foreach ($request->rs_itemized_data as $i => $rs_item) {
+
+                    $form = $request->rs_itemized[$i] ?? [];
 
                     TransferStockItemized::create([
                         'ts_id'      => $ts_sum->id,
@@ -394,10 +418,10 @@ class TSFormController extends Controller
                         'rs_no'      => $rs_item['rs_no'],
                         'mcode'      => $rs_item['mcode'],
                         'mname'      => $rs_item['model_name'],
-                        'free_guide' => $rs_item['free_guide'],
-                        'qty'        => $rs_item['qty'],
-                        'final_qty'  => $rs_item['final_qty'],
-                        'unit_price' => $rs_item['unit_price'],
+                        'free_guide' => $form['free_guide'] ?? $rs_item['free_guide'],
+                        'qty'        => $form['qty'] ?? $rs_item['qty'],
+                        'final_qty'  => $form['final_qty'] ?? $rs_item['final_qty'],
+                        'unit_price' => $form['unit_price'] ?? $rs_item['unit_price'],
                         'srp'        => $rs_item['srp'],
                         'lc'         => $rs_item['lc'],
                         'wa'         => $rs_item['wa'],
@@ -561,8 +585,149 @@ class TSFormController extends Controller
 
     public function get_ts_details(Request $request)
     {
-        dd($request->all());
+        // dd($request->all());
 
-        return;
+        // $data = TransferStockItemized::with('itemSerialized')->where('status', '1')
+        //     ->whereHas('itemSerialized', function ($query) {
+        //         $query->where('status', '1');
+        //     })->get();
+
+        $data = TransferStockItemized::where('status', '1')
+            ->where('ts_id', $request->ts_id)
+            ->whereHas('itemSerialized', function ($query) {
+                $query->where('status', '1')
+                    ->whereColumn('transfer_stock_serializeds.mcode', 'transfer_stock_itemizeds.mcode');
+            })
+            ->with(['itemSerialized' => function ($query) {
+                $query->where('status', '1');
+            }])
+            ->get();
+
+        // dd($data);
+        // return;
+
+        return DataTables::of($data)
+            ->addIndexColumn()
+
+            ->addColumn('no', function ($row) {
+                static $count = 0;
+                return ++$count;
+            })
+            ->addColumn('mcode', function ($row) {
+                return $row->mcode;
+            })
+            ->addColumn('mname', function ($row) {
+                return $row->mname;
+            })
+            ->addColumn('serial_number', function ($row) {
+                return $row->itemSerialized
+                    ->filter(fn($s) => trim($s->mcode) === trim($row->mcode))
+                    ->pluck('serial_number')
+                    ->implode(', ');
+            })
+            ->addColumn('free_guide', function ($row) {
+                return $row->free_guide;
+            })
+            ->addColumn('qty', function ($row) {
+                return $row->qty;
+            })
+            ->addColumn('mname', function ($row) {
+                return $row->mname;
+            })
+            ->addColumn('srp', function ($row) {
+                return $row->srp;
+            })
+
+            ->addColumn('received', function ($row) {
+
+                if ($row->received_qty == NULL) {
+                    $r = '<input type="number" 
+                class="form-control received-input"
+                name="received[]"
+                data-id="' . $row->id . '"   data-ts-id="' . $row->ts_id . '" data-ts-no="' . $row->ts_no . '" data-mcode="' . $row->mcode . '"
+                placeholder="Enter received quantity">';
+                } else {
+                    // $r = $row->received_qty;
+
+                    $r = '<input type="number" 
+                class="form-control received-input"
+                name="received[]"
+                data-id="' . $row->id . '"   data-ts-id="' . $row->ts_id . '" data-ts-no="' . $row->ts_no . '" data-mcode="' . $row->mcode . '"
+                placeholder="Enter received quantity" value="' . $row->received_qty . '">';
+                }
+
+                return $r;
+            })
+
+            ->rawColumns(['received'])
+            ->make(true);
+    }
+    public function save_received_qty(Request $request)
+    {
+        $request->validate([
+            'items' => 'required|array|min:1',
+            'items.*.id' => 'required|integer',
+            'items.*.ts_id' => 'required',
+            'items.*.ts_no' => 'required',
+            'items.*.mcode' => 'required',
+            'items.*.received_qty' => 'required|integer|min:0',
+        ]);
+
+        try {
+            DB::transaction(function () use ($request) {
+                foreach ($request->items as $item) {
+                    $row = TransferStockItemized::where('status', '1')
+                        ->where('id', $item['id'])
+                        ->where('ts_id', $item['ts_id'])
+                        ->where('ts_no', $item['ts_no'])
+                        ->where('mcode', $item['mcode'])
+                        ->firstOrFail();
+
+                    if ($item['received_qty'] > $row->qty) {
+                        throw new \Exception("Received qty for {$row->mcode} cannot exceed {$row->qty}.");
+                    }
+
+                    $row->update(['received_qty' => $item['received_qty']]);
+                }
+            });
+
+            return response()->json(['message' => 'Received quantities saved.']);
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
+            return response()->json(['message' => 'One of the items was not found.'], 404);
+        } catch (\Exception $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+    }
+
+    public function received_ts(Request $request)
+    {
+        $request->validate([
+            'ts_id'  => 'required',
+            'ts_no'  => 'required',
+            'rs_id'  => 'required',
+            'rs_no'  => 'required',
+            'status' => 'required|string',
+        ]);
+
+        $updated = TransferStockSummary::where('status', '1')
+            ->where('id', $request->ts_id)
+            ->where('ts_no', $request->ts_no)
+            ->where('rs_id', $request->rs_id)
+            ->where('rs_no', $request->rs_no)
+            ->update([
+                'ts_status' => $request->status,
+            ]);
+
+        if (!$updated) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Transfer stock not found, or it is already marked as received.',
+            ], 404);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Transfer stock marked as received.',
+        ]);
     }
 }

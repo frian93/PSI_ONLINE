@@ -114,6 +114,8 @@ Route::post('/save_serialized', [TSFormController::class, 'save_serialized'])->n
 Route::get('/show_ts_monitoring', [TSFormController::class, 'show_ts_monitoring'])->name('show_ts_monitoring');
 Route::get('/display_ts_monitoring', [TSFormController::class, 'display_ts_monitoring'])->name('display_ts_monitoring');
 Route::post('/get_ts_details', [TSFormController::class, 'get_ts_details'])->name('get_ts_details');
+Route::post('/save_received_qty', [TSFormController::class, 'save_received_qty'])->name('save_received_qty');
+Route::post('/received_ts', [TSFormController::class, 'received_ts'])->name('received_ts');
 
 
 Route::get('/show_picker_form_page', [PickingController::class, 'show_picker_form_page'])->name('show_picker_form_page');
