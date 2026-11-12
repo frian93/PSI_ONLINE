@@ -14,4 +14,8 @@ class TransferStockItemized extends Model
     public function itemSerialized(){
         return $this->hasMany(TransferStockSerialized::class, 'ts_id', 'ts_id');
     }
+
+    public function summarizeTsItems(){
+        return $this->hasOne(TransferStockSummary::class, 'id', 'ts_id');
+    }
 }

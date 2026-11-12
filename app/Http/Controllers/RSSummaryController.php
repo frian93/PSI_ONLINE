@@ -60,7 +60,9 @@ class RSSummaryController extends Controller
 
     public function display_rs_summary()
     {
-        $data = RS_Summary::orderBy('id', 'desc')->get();
+        $data = RS_Summary::orderBy('id', 'desc')
+            ->where('status', '1')
+            ->get();
         return DataTables::of($data)
 
             ->addColumn('rs_status', function ($row) {

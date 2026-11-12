@@ -114,10 +114,10 @@
         }
 
         /*
-                                                                                                                                                                                                                                                                                                                                                                                                            .select2-container .select2-dropdown {
-                                                                                                                                                                                                                                                                                                                                                                                                                left: auto !important;
-                                                                                                                                                                                                                                                                                                                                                                                                                right: 0 !important;
-                                                                                                                                                                                                                                                                                                                                                                                                            } */
+                                                                                                                                                                                                                                                                                                                                                                                                                                        .select2-container .select2-dropdown {
+                                                                                                                                                                                                                                                                                                                                                                                                                                            left: auto !important;
+                                                                                                                                                                                                                                                                                                                                                                                                                                            right: 0 !important;
+                                                                                                                                                                                                                                                                                                                                                                                                                                        } */
 
         .select2-container--default .select2-search--dropdown .select2-search__field {
             border: 1px solid #ced4da;
@@ -233,9 +233,9 @@
                 <input type="text" class="form-control" id="remarks">
             </div>
             <!-- <div class="row-field">
-                                                                                                                                                                                                                                                                                                                                                                                                            <label for="address">Address:</label>
-                                                                                                                                                                                                                                                                                                                                                                                                            <input type="text" class="form-control" id="address">
-                                                                                                                                                                                                                                                                                                                                                                                                        </div> -->
+                                                                                                                                                                                                                                                                                                                                                                                                                                        <label for="address">Address:</label>
+                                                                                                                                                                                                                                                                                                                                                                                                                                        <input type="text" class="form-control" id="address">
+                                                                                                                                                                                                                                                                                                                                                                                                                                    </div> -->
         </div>
 
         <!-- Column 3 -->
@@ -352,9 +352,9 @@
                 <label for="received_by">Received By:</label>
                 <select class="form-control" id="received_by" name="received_by">
                     <option value="">Select Received By</option>
-                    @foreach ($warehouse_emp as $warehouse_emps)
-                        <option value="{{ $warehouse_emps->id }}">
-                            {{ $warehouse_emps->name }}
+                    @foreach ($emp as $emps)
+                        <option value="{{ $emps->id }}">
+                            {{ $emps->name }}
                         </option>
                     @endforeach
                 </select>
@@ -556,7 +556,7 @@
                         const row = `
                             <tr>
                                 <td class="row_no">${index + 1}</td>
-                                <td><input type="number" class="form-control form-control-sm border-0 d-free-guide" value="${item.box_no ?? ''}" readonly></td>
+                                <td><input type="number" class="form-control form-control-sm border-0 d-free-box" value="${item.box_no ?? ''}" ></td>
                                 <td>
                                     <div class="d-flex justify-content-between align-items-center">
                                         <span class="mcode_display text-truncate" style="max-width:150px;">${item.mcode}</span>
@@ -741,9 +741,107 @@
         });
 
         //
+        // $(document).on('click', '#save_intransit_btn', function() {
+        //     // alert();
+        //     // console.log(rs_itemized_data);
+        //     var rs_no = $('#rs_no').val();
+        //     var tdate = $('#tdate').val();
+        //     var source = $('#source').val();
+        //     var destination = $('#destination').val();
+        //     var ts_no = $('#ts_no').val();
+        //     var rs_id = $('#rs_id').val();
+        //     var doc_ref = $('#doc_ref').val();
+        //     var remarks = $('#remarks').val();
+        //     var prepared_by_id = $('#prepared_by_id').val();
+        //     var approved_by_id = $('#approved_by_id').val();
+        //     var picked_by = $('#picked_by').val();
+        //     var packed_by = $('#packed_by').val();
+        //     var checked_by = $('#checked_by').val();
+        //     var released_by = $('#released_by').val();
+        //     var delivered_by = $('#delivered_by').val();
+        //     var received_by = $('#received_by').val();
+
+        //     // $.each(rs_itemized_data, function(index, item) {
+        //     //     console.log('RS No:', item.rs_no);
+        //     //     console.log('MCode:', item.mcode);
+        //     //     console.log('Model:', item.model_name);
+        //     //     console.log('Quantity:', item.qty);
+        //     //     console.log('Final Quantity:', item.final_qty);
+        //     //     console.log('Unit Price:', item.unit_price);
+        //     // });
+
+        //     console.log({
+        //         rs_id,
+        //         rs_no,
+        //         tdate,
+        //         source,
+        //         destination,
+        //         ts_no,
+        //         doc_ref,
+        //         remarks,
+        //         prepared_by_id,
+        //         approved_by_id,
+        //         picked_by,
+        //         packed_by,
+        //         checked_by,
+        //         released_by,
+        //         delivered_by,
+        //         received_by
+        //     });
+
+        //     let items = [];
+        //     $('#itemTableBody tr').each(function() {
+        //         let row = $(this);
+        //         items.push({
+        //             box_no: row.find('td:eq(1) input').val(),
+        //             mcode: row.find('.mcode_display').text().trim(),
+        //             model_name: row.find('.d-model-name').val(),
+        //             free_guide: row.find('td:eq(4) input').val(),
+        //             qty: row.find('.d-qty').val(),
+        //             final_qty: row.find('.d-fqty').val(),
+        //             unit_price: row.find('.d-srp').val(),
+
+        //         });
+        //     });
+
+
+        //     $.ajax({
+        //         url: "{{ route('save_intransit_ts') }}",
+        //         type: "POST",
+        //         data: {
+        //             _token: "{{ csrf_token() }}",
+        //             rs_itemized: items,
+        //             rs_itemized_data,
+        //             rs_id,
+        //             rs_no,
+        //             tdate,
+        //             source,
+        //             destination,
+        //             ts_no,
+        //             doc_ref,
+        //             remarks,
+        //             prepared_by_id,
+        //             approved_by_id,
+        //             picked_by,
+        //             packed_by,
+        //             checked_by,
+        //             released_by,
+        //             delivered_by,
+        //             received_by
+        //         },
+        //         success: function(response) {
+        //             console.log('Saved successfully:', response);
+        //             alert('Saved successfully!');
+        //         },
+        //         error: function(xhr) {
+        //             console.error('Save failed:', xhr.responseText);
+        //         }
+
+
+        //     })
+        // })
+
         $(document).on('click', '#save_intransit_btn', function() {
-            // alert();
-            // console.log(rs_itemized_data);
             var rs_no = $('#rs_no').val();
             var tdate = $('#tdate').val();
             var source = $('#source').val();
@@ -761,101 +859,160 @@
             var delivered_by = $('#delivered_by').val();
             var received_by = $('#received_by').val();
 
-            // $.each(rs_itemized_data, function(index, item) {
-            //     console.log('RS No:', item.rs_no);
-            //     console.log('MCode:', item.mcode);
-            //     console.log('Model:', item.model_name);
-            //     console.log('Quantity:', item.qty);
-            //     console.log('Final Quantity:', item.final_qty);
-            //     console.log('Unit Price:', item.unit_price);
-            // });
+            // Required fields
+            const requiredFields = [{
+                    id: '#ts_no',
+                    label: 'TS No.'
+                },
+                {
+                    id: '#picked_by',
+                    label: 'Picked By'
+                },
+                {
+                    id: '#packed_by',
+                    label: 'Packed By'
+                },
+                {
+                    id: '#checked_by',
+                    label: 'Checked By'
+                },
+                {
+                    id: '#released_by',
+                    label: 'Released By'
+                },
+                {
+                    id: '#delivered_by',
+                    label: 'Delivered By'
+                },
+                {
+                    id: '#received_by',
+                    label: 'Received By'
+                }
+            ];
 
-            console.log({
-                rs_id,
-                rs_no,
-                tdate,
-                source,
-                destination,
-                ts_no,
-                doc_ref,
-                remarks,
-                prepared_by_id,
-                approved_by_id,
-                picked_by,
-                packed_by,
-                checked_by,
-                released_by,
-                delivered_by,
-                received_by
+            let missing = [];
+            requiredFields.forEach(function(field) {
+                let val = $.trim($(field.id).val() || '');
+                if (val === '') {
+                    missing.push(field);
+                    $(field.id).addClass('is-invalid');
+                } else {
+                    $(field.id).removeClass('is-invalid');
+                }
             });
 
+            if (missing.length > 0) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Incomplete details',
+                    html: 'Please complete the following before saving:<br><br><b>' +
+                        missing.map(f => f.label).join('<br>') + '</b>'
+                }).then(function() {
+                    $(missing[0].id).focus();
+                });
+                return;
+            }
+
+            // Collect only rows with a Final Qty
             let items = [];
             $('#itemTableBody tr').each(function() {
                 let row = $(this);
+                let finalQty = $.trim(row.find('.d-fqty').val());
+
+                if (finalQty === '') {
+                    return true; // skip blank final qty
+                }
+
                 items.push({
-                    box_no: row.find('td:eq(1) input').val(),
+                    box_no: row.find('.d-free-box').val(),
                     mcode: row.find('.mcode_display').text().trim(),
                     model_name: row.find('.d-model-name').val(),
-                    free_guide: row.find('td:eq(4) input').val(),
+                    free_guide: row.find('.d-free-guide').val(),
                     qty: row.find('.d-qty').val(),
-                    final_qty: row.find('.d-fqty').val(),
+                    final_qty: finalQty,
                     unit_price: row.find('.d-srp').val(),
-
                 });
             });
 
+            if (items.length === 0) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Nothing to save',
+                    text: 'Please enter a Final Qty for at least one item.'
+                });
+                return;
+            }
 
-            $.ajax({
-                url: "{{ route('save_intransit_ts') }}",
-                type: "POST",
-                data: {
-                    _token: "{{ csrf_token() }}",
-                    rs_itemized: items,
-                    rs_itemized_data,
-                    rs_id,
-                    rs_no,
-                    tdate,
-                    source,
-                    destination,
-                    ts_no,
-                    doc_ref,
-                    remarks,
-                    prepared_by_id,
-                    approved_by_id,
-                    picked_by,
-                    packed_by,
-                    checked_by,
-                    released_by,
-                    delivered_by,
-                    received_by
-                },
-                success: function(response) {
-                    console.log('Saved successfully:', response);
-                    alert('Saved successfully!');
-                },
-                error: function(xhr) {
-                    console.error('Save failed:', xhr.responseText);
+            Swal.fire({
+                title: 'Save In-Transit?',
+                text: items.length + ' item(s) with Final Qty will be saved.',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, save it',
+                cancelButtonText: 'Cancel'
+            }).then(function(result) {
+                if (!result.isConfirmed) {
+                    return;
                 }
 
+                Swal.fire({
+                    title: 'Saving...',
+                    text: 'Please wait.',
+                    allowOutsideClick: false,
+                    allowEscapeKey: false,
+                    didOpen: () => {
+                        Swal.showLoading();
+                    }
+                });
 
-            })
-        })
-
-        // $(document).on('input', '.d-fqty', function() {
-
-        //     let row = $(this).closest('tr');
-
-        //     let qty = parseFloat(row.find('.d-qty').val()) || 0;
-        //     let final_qty = parseFloat($(this).val()) || 0;
-
-        //     if (final_qty > qty) {
-        //         $(this).val(qty);
-        //     }
-
-        //     if (final_qty < 0) {
-        //         $(this).val(0);
-        //     }
-        // });
+                $.ajax({
+                    url: "{{ route('save_intransit_ts') }}",
+                    type: "POST",
+                    data: {
+                        _token: "{{ csrf_token() }}",
+                        rs_itemized: items,
+                        rs_itemized_data: rs_itemized_data,
+                        rs_id,
+                        rs_no,
+                        tdate,
+                        source,
+                        destination,
+                        ts_no,
+                        doc_ref,
+                        remarks,
+                        prepared_by_id,
+                        approved_by_id,
+                        picked_by,
+                        packed_by,
+                        checked_by,
+                        released_by,
+                        delivered_by,
+                        received_by
+                    },
+                    success: function(response) {
+                        console.log('Saved successfully:', response);
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Saved!',
+                            text: response.message ||
+                                'In-transit record saved successfully.',
+                            timer: 2000,
+                            showConfirmButton: false
+                        });
+                    },
+                    error: function(xhr) {
+                        console.error('Save failed:', xhr.responseText);
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Save failed',
+                            text: (xhr.responseJSON && xhr.responseJSON.message) ?
+                                xhr.responseJSON.message :
+                                'Something went wrong. Please try again.'
+                        });
+                    }
+                });
+            });
+        });
 
         $(document).on('input', '.d-fqty', function() {
 
@@ -873,6 +1030,94 @@
             }
         });
 
+        // $('#save_serialized_btn').on('click', function() {
+        //     // alert();
+        //     // return
+
+        //     let table = $('#rs_serialized_table').DataTable();
+
+        //     let serializedData = [];
+
+        //     table.rows().every(function() {
+
+        //         let row = this.data();
+        //         let input = $(this.node()).find('.serial_number_input');
+
+        //         let serial_number = input.length ?
+        //             input.val() :
+        //             row.serial_number;
+
+        //         serializedData.push({
+        //             id: row.id || null,
+        //             rs_id: row.rs_id,
+        //             rs_no: row.rs_no,
+        //             mcode: row.mcode,
+        //             serial_number: serial_number,
+        //             final_qty: $('#itemTableBody tr').filter(function() {
+        //                 let button = $(this).find('.btn-view-sn');
+
+        //                 return button.data('rs-id') == row.rs_id &&
+        //                     button.data('rs-no') == row.rs_no &&
+        //                     button.data('mcode') == row.mcode;
+        //             }).find('.d-fqty').val(),
+        //             final_qty: $('#itemTableBody tr').filter(function() {
+        //                 let button = $(this).find('.btn-view-sn');
+
+        //                 return button.data('rs-id') == row.rs_id &&
+        //                     button.data('rs-no') == row.rs_no &&
+        //                     button.data('mcode') == row.mcode;
+        //             }).find('.d-free-box').val(),
+        //         });
+
+        //     });
+
+        //     console.log('Total records:', serializedData.length);
+        //     console.log(serializedData);
+
+        //     $.ajax({
+        //         url: "{{ route('save_serialized') }}",
+        //         type: "POST",
+        //         data: {
+        //             _token: "{{ csrf_token() }}",
+        //             serialized_items: serializedData
+        //         },
+
+        //         beforeSend: function() {
+        //             $('#save_serialized_btn').prop('disabled', true)
+        //                 .html('<i class="spinner-border spinner-border-sm"></i> Saving...');
+        //         },
+
+        //         success: function(response) {
+        //             console.log('Inserted:', response.inserted);
+        //             console.log('Updated:', response.updated);
+        //             Swal.fire({
+        //                 icon: 'success',
+        //                 title: 'Success!',
+        //                 text: response.message
+        //             });
+
+        //             $('#rs_serialized_modal').modal('hide');
+        //         },
+
+        //         error: function(xhr) {
+
+        //             console.log(xhr.responseJSON);
+
+        //             Swal.fire({
+        //                 icon: 'error',
+        //                 title: 'Error!',
+        //                 text: xhr.responseJSON?.message ?? 'Something went wrong.'
+        //             });
+        //         },
+
+        //         complete: function() {
+        //             $('#save_serialized_btn').prop('disabled', false)
+        //                 .html('<i class="bi bi-save"></i> Save');
+        //         }
+        //     });
+
+        // });
+
         $('#save_serialized_btn').on('click', function() {
 
             let table = $('#rs_serialized_table').DataTable();
@@ -888,19 +1133,23 @@
                     input.val() :
                     row.serial_number;
 
+                // Find the matching row in the item table once
+                let itemRow = $('#itemTableBody tr').filter(function() {
+                    let button = $(this).find('.btn-view-sn');
+
+                    return button.data('rs-id') == row.rs_id &&
+                        button.data('rs-no') == row.rs_no &&
+                        button.data('mcode') == row.mcode;
+                });
+
                 serializedData.push({
                     id: row.id || null,
                     rs_id: row.rs_id,
                     rs_no: row.rs_no,
                     mcode: row.mcode,
                     serial_number: serial_number,
-                    final_qty: $('#itemTableBody tr').filter(function() {
-                        let button = $(this).find('.btn-view-sn');
-
-                        return button.data('rs-id') == row.rs_id &&
-                            button.data('rs-no') == row.rs_no &&
-                            button.data('mcode') == row.mcode;
-                    }).find('.d-fqty').val()
+                    final_qty: itemRow.find('.d-fqty').val(),
+                    box_no: itemRow.find('.d-free-box').val(),
                 });
 
             });
@@ -934,7 +1183,6 @@
                 },
 
                 error: function(xhr) {
-
                     console.log(xhr.responseJSON);
 
                     Swal.fire({

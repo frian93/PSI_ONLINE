@@ -17,7 +17,7 @@ class ApproverLookupSeeder extends Seeder
         $approvers = [
             [
                 'requestor_id' => '1',
-                'approver_id' => '1',
+                'approver_id' => '3',
                 'approver_sequence' => '1',
                 'created_at' => now(),
                 'updated_at' => now(),

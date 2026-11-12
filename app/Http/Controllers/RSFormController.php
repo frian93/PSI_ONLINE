@@ -92,7 +92,7 @@ class RSFormController extends Controller
             ]);
 
         return response()->json([
-            'results' => $results->map(fn ($d) => [
+            'results' => $results->map(fn($d) => [
                 'id'     => $d->prod_c,
                 'text'   => $d->prod_c, // <-- THIS FIXES THE BLANK OPTIONS
                 'prod_c' => $d->prod_c,
@@ -143,6 +143,7 @@ class RSFormController extends Controller
                 'buyer_code'    => $request->summary['buyer_code'],
                 'customer_name' => $request->summary['customer_name'],
                 'coor'          => Auth::id(),
+                'prepared_by' => Auth::user()->name,
                 'reference'     => $request->summary['reference'],
                 'rs_status'     => 'For Approval',
             ]);

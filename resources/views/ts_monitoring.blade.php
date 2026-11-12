@@ -62,9 +62,7 @@
 
                     <h6>Transfer Stock Information</h6>
 
-                    <div class="d-flex justify-content-start gap-2 mt-3 mb-3">
-
-
+                    <div class=" justify-content-start gap-2 mt-3 mb-3 receiver_button" hidden>
                         <button type="button" class="btn btn-sm btn-outline-secondary" id="btn_receive">
                             <i class="fas fa-undo"></i> Receive
                         </button>
@@ -80,7 +78,6 @@
                         <button type="button" class="btn btn-sm btn-outline-secondary" id="btn_cancel_ts">
                             <i class="fas fa-times"></i> Cancel
                         </button>
-
                     </div>
 
                     <div hidden>
@@ -103,9 +100,14 @@
                                 <input type="text" class="form-control form-control-sm" id="ts_date" readonly>
                             </div>
 
-                            <div class="d-flex align-items-center gap-1">
+                            <div class="d-flex align-items-center gap-1  mb-2">
                                 <label for="ts_source">Source:</label>
                                 <input type="text" class="form-control form-control-sm" id="ts_source" readonly>
+                            </div>
+
+                            <div class="d-flex align-items-center gap-1">
+                                <label for="ts_destination">Destination:</label>
+                                <input type="text" class="form-control form-control-sm" id="ts_destination" readonly>
                             </div>
                         </div>
 
@@ -140,8 +142,14 @@
                             </div>
 
                             <div class="d-flex align-items-center gap-1">
-                                <label for="ts_received_by">Received By:</label>
+                                <label for="ts_received_by">Receiver:</label>
                                 <input type="text" class="form-control form-control-sm" id="ts_received_by" readonly>
+                            </div>
+
+                            <div class="d-flex align-items-center gap-1" hidden>
+                                <label for="ts_received_by_id">Receiver:</label>
+                                <input type="text" class="form-control form-control-sm" id="ts_received_by_id"
+                                    readonly>
                             </div>
                         </div>
                     </div>
@@ -253,6 +261,8 @@
                 var rs_id = $(this).data('rs-id')
                 var rs_no = $(this).data('rs-no')
 
+                var user_id = "{{ Auth::id() }}";
+
                 $('#ts_id').val(ts_id)
                 $('#ts_no').val(ts_no)
                 $('#rs_id').val(rs_id)
@@ -271,6 +281,32 @@
 
                     success: function(rs) {
                         console.log(rs)
+                        $('#ts_date').val(rs.date_process)
+                        $('#ts_source').val(rs.source)
+                        $('#ts_destination').val(rs.destination)
+                        $('#ts_doc_id').val(rs.doc_id)
+                        $('#ts_doc_ref').val(rs.doc_ref)
+                        $('#ts_remarks').val(rs.remarks)
+                        $('#ts_prepared_by').val(rs.prepared_by)
+                        $('#ts_delivered_by').val(rs.delivered_by)
+                        $('#ts_received_by').val(rs.received_by)
+                        $('#ts_received_by_id').val(rs.received_by_id)
+
+
+                        // if (user_id == rs.received_by_id) {
+                        // console.log('User ID:', user_id);
+                        // console.log('Received By ID:', rs.received_by_id);
+                        // // console.log('Matched!');
+                        // }
+                        if (user_id == rs.received_by_id) {
+                            // $('.receiver_button').addClass('d-none');
+                            $('.receiver_button').prop('hidden', false)
+                            // console.log('wew')
+                        }
+
+
+                        // console.log(user_id)
+                        // console.log(rs.received_by_id + 'wew1')
 
 
                         if ($.fn.DataTable.isDataTable('#ts_tbl_serialized')) {

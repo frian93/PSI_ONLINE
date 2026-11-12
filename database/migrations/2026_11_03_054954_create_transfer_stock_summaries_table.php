@@ -24,6 +24,7 @@ return new class extends Migration
             $table->string('remarks')->nullable();
 
             $table->string('approved_by')->nullable();
+            // $table->timestamp('approved_date')->nullable(); //nasa approver_process to
             $table->string('prepared_by')->nullable();
             $table->string('picked_by')->nullable();
             $table->string('packed_by')->nullable();
@@ -31,6 +32,7 @@ return new class extends Migration
             $table->string('released_by')->nullable();
             $table->string('delivered_by')->nullable();
             $table->string('received_by')->nullable();
+            $table->timestamp('received_date')->nullable();
             $table->string('ts_status')->nullable();
             $table->string('status')->default(1);
 

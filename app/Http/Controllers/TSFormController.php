@@ -34,15 +34,20 @@ class TSFormController extends Controller
     //
     public function show_tsform()
     {
-        $rs_no = RS_Summary::select('rs_no')->where('rs_status', 'For TS')->get();
+        $rs_no = RS_Summary::select('rs_no')->where('rs_status', 'For TS')
+            ->where('coor', Auth::id())->get();
         $warehouse_emp = User::where('status', '1')
             ->where('role', '4')
+            ->get();
+        $emp = User::where('status', '1')
+            ->where('role', '!=', '4')
             ->get();
         // return view('ts_form', [
         //     'rs_no' => $rs_no,
         // ]);
 
-        return view('ts_form', compact(['rs_no', 'warehouse_emp']));
+
+        return view('ts_form', compact(['rs_no', 'warehouse_emp', 'emp']));
     }
 
     public function show_ts_monitoring()
@@ -338,23 +343,23 @@ class TSFormController extends Controller
 
     public function save_intransit_ts(Request $request)
     {
+        $request->validate([
+            'rs_id'            => 'required',
+            'rs_no'            => 'required',
+            'ts_no'            => 'required',
+            'rs_itemized'      => 'required|array|min:1',
+            'rs_itemized_data' => 'required|array|min:1',
+        ]);
 
-        // dd($request->all());
-        // return;
+        // Source rows keyed by mcode, and the mcodes that were actually filled in
+        $dataByMcode = collect($request->rs_itemized_data)->keyBy('mcode');
+        $savedMcodes = collect($request->rs_itemized)->pluck('mcode')->all();
 
         $rs_serialize = RS_Serialized::where('status', '1')
             ->where('rs_id', $request->rs_id)
             ->where('rs_no', $request->rs_no)
+            ->whereIn('mcode', $savedMcodes)
             ->get();
-        // dd($rs_serialize);
-
-        // return;
-        // $request->validate([
-        //     'rs_id' => 'required',
-        //     'rs_no' => 'required',
-        //     'tdate' => 'required|date',
-        //     'rs_itemized_data' => 'required|array|min:1',
-        // ]);
 
         DB::beginTransaction();
 
@@ -381,65 +386,55 @@ class TSFormController extends Controller
                 'ts_status'    => 'In Transit',
             ]);
 
-            if ($ts_sum) {
-
-                $update_rs = RS_Summary::where('status', '1')->where('rs_type', 'TS')->where('id', $request->rs_id)->where('rs_no',  $request->rs_no)->update([
-                    'rs_status' => 'Done TS'
+            RS_Summary::where('status', '1')
+                ->where('rs_type', 'TS')
+                ->where('id', $request->rs_id)
+                ->where('rs_no', $request->rs_no)
+                ->update([
+                    'rs_status' => 'Done TS',
                 ]);
 
-                // foreach ($request->rs_itemized_data as $rs_item) {
+            foreach ($request->rs_itemized as $form) {
 
-                //     TransferStockItemized::create([
-                //         'ts_id'      => $ts_sum->id,
-                //         'ts_no'      => $ts_sum->ts_no,
-                //         'rs_id'      => $rs_item['rs_id'],
-                //         'rs_no'      => $rs_item['rs_no'],
-                //         'mcode'      => $rs_item['mcode'],
-                //         'mname'      => $rs_item['model_name'],
-                //         'free_guide' => $rs_item['free_guide'],
-                //         'qty'        => $rs_item['qty'],
-                //         'final_qty'  => $rs_item['final_qty'],
-                //         'unit_price' => $rs_item['unit_price'],
-                //         'srp'        => $rs_item['srp'],
-                //         'lc'         => $rs_item['lc'],
-                //         'wa'         => $rs_item['wa'],
-                //         'ap'         => $rs_item['ap'],
-                //     ]);
-                // }
+                $rs_item = $dataByMcode->get($form['mcode']);
 
-                foreach ($request->rs_itemized_data as $i => $rs_item) {
-
-                    $form = $request->rs_itemized[$i] ?? [];
-
-                    TransferStockItemized::create([
-                        'ts_id'      => $ts_sum->id,
-                        'ts_no'      => $ts_sum->ts_no,
-                        'rs_id'      => $rs_item['rs_id'],
-                        'rs_no'      => $rs_item['rs_no'],
-                        'mcode'      => $rs_item['mcode'],
-                        'mname'      => $rs_item['model_name'],
-                        'free_guide' => $form['free_guide'] ?? $rs_item['free_guide'],
-                        'qty'        => $form['qty'] ?? $rs_item['qty'],
-                        'final_qty'  => $form['final_qty'] ?? $rs_item['final_qty'],
-                        'unit_price' => $form['unit_price'] ?? $rs_item['unit_price'],
-                        'srp'        => $rs_item['srp'],
-                        'lc'         => $rs_item['lc'],
-                        'wa'         => $rs_item['wa'],
-                        'ap'         => $rs_item['ap'],
-                    ]);
+                if (!$rs_item) {
+                    continue; // no matching source row
                 }
 
-                foreach ($rs_serialize as $serialized_rs) {
-                    TransferStockSerialized::create([
-                        'ts_id'          => $ts_sum->id,
-                        'ts_no'          => $ts_sum->ts_no,
-                        'rs_no'          => $request->rs_no,
-                        'rs_id'          => $request->rs_id,
-                        'mcode'          => $serialized_rs['mcode'],
-                        'serial_number'  => $serialized_rs['serial_number'],
-
-                    ]);
+                // Skip blank final qty (server-side safety net)
+                if (!isset($form['final_qty']) || trim($form['final_qty']) === '') {
+                    continue;
                 }
+
+                TransferStockItemized::create([
+                    'ts_id'      => $ts_sum->id,
+                    'ts_no'      => $ts_sum->ts_no,
+                    'rs_id'      => $rs_item['rs_id'],
+                    'rs_no'      => $rs_item['rs_no'],
+                    'mcode'      => $rs_item['mcode'],
+                    'mname'      => $rs_item['model_name'],
+                    'box_no'     => $form['box_no'] ?? null,
+                    'free_guide' => $form['free_guide'] ?? $rs_item['free_guide'],
+                    'qty'        => $form['qty'] ?? $rs_item['qty'],
+                    'final_qty'  => $form['final_qty'],
+                    'unit_price' => $form['unit_price'] ?? $rs_item['unit_price'],
+                    'srp'        => $rs_item['srp'],
+                    'lc'         => $rs_item['lc'],
+                    'wa'         => $rs_item['wa'],
+                    'ap'         => $rs_item['ap'],
+                ]);
+            }
+
+            foreach ($rs_serialize as $serialized_rs) {
+                TransferStockSerialized::create([
+                    'ts_id'         => $ts_sum->id,
+                    'ts_no'         => $ts_sum->ts_no,
+                    'rs_no'         => $request->rs_no,
+                    'rs_id'         => $request->rs_id,
+                    'mcode'         => $serialized_rs['mcode'],
+                    'serial_number' => $serialized_rs['serial_number'],
+                ]);
             }
 
             DB::commit();
@@ -459,9 +454,11 @@ class TSFormController extends Controller
         }
     }
 
-
     public function save_serialized(Request $request)
     {
+
+        // dd($request->all());
+        // return;
         $request->validate([
             'serialized_items' => 'required|array|min:1',
             'serialized_items.*.id' => 'nullable|integer',
@@ -486,6 +483,7 @@ class TSFormController extends Controller
                 ->where('mcode', $firstItem['mcode'])
                 ->update([
                     'final_qty' => $firstItem['final_qty'],
+                    'box_no' => $firstItem['box_no'],
                 ]);
 
             // Deactivate all existing serialized records
@@ -598,13 +596,18 @@ class TSFormController extends Controller
                 $query->where('status', '1')
                     ->whereColumn('transfer_stock_serializeds.mcode', 'transfer_stock_itemizeds.mcode');
             })
-            ->with(['itemSerialized' => function ($query) {
-                $query->where('status', '1');
-            }])
+            ->with([
+                'itemSerialized' => function ($query) {
+                    $query->where('status', '1');
+                },
+                'summarizeTsItems'
+            ])
             ->get();
 
         // dd($data);
         // return;
+
+        $first = $data->first();
 
         return DataTables::of($data)
             ->addIndexColumn()
@@ -660,8 +663,28 @@ class TSFormController extends Controller
             })
 
             ->rawColumns(['received'])
+
+
+            ->with([
+                'date_process' => $first && $first->summarizeTsItems && $first->summarizeTsItems->date_process
+                    ? \Carbon\Carbon::parse($first->summarizeTsItems->date_process)->format('Y-m-d')
+                    : null,
+
+                'source' => $first->summarizeTsItems->ship_from,
+                'destination' => $first->summarizeTsItems->ship_to,
+                'doc_id' => $first->summarizeTsItems->doc_id,
+                'doc_ref' => $first->summarizeTsItems->doc_ref,
+                'remarks' => $first->summarizeTsItems->remarks,
+                'prepared_by' => User::where('id', $first->summarizeTsItems->prepared_by)->pluck('name')->first(),
+                'delivered_by' => User::where('id', $first->summarizeTsItems->delivered_by)->pluck('name')->first(),
+                'received_by' => User::where('id',  $first->summarizeTsItems->received_by)->pluck('name')->first(),
+                'received_by_id' => $first->summarizeTsItems->received_by,
+
+
+            ])
             ->make(true);
     }
+
     public function save_received_qty(Request $request)
     {
         $request->validate([
@@ -716,6 +739,7 @@ class TSFormController extends Controller
             ->where('rs_no', $request->rs_no)
             ->update([
                 'ts_status' => $request->status,
+                'received_date' => now('Asia/Manila'),
             ]);
 
         if (!$updated) {
