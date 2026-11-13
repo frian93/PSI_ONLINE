@@ -72,7 +72,7 @@
                         </button>
 
                         <button type="button" class="btn btn-sm btn-outline-secondary" id="btn_save_received">
-                            <i class="fas fa-save"></i> Save
+                            <i class="fas fa-save"></i> Save Received Qty
                         </button>
 
                         <button type="button" class="btn btn-sm btn-outline-secondary" id="btn_cancel_ts">
@@ -146,7 +146,7 @@
                                 <input type="text" class="form-control form-control-sm" id="ts_received_by" readonly>
                             </div>
 
-                            <div class="d-flex align-items-center gap-1" hidden>
+                            <div class=" align-items-center gap-1" hidden>
                                 <label for="ts_received_by_id">Receiver:</label>
                                 <input type="text" class="form-control form-control-sm" id="ts_received_by_id"
                                     readonly>
@@ -292,12 +292,7 @@
                         $('#ts_received_by').val(rs.received_by)
                         $('#ts_received_by_id').val(rs.received_by_id)
 
-
-                        // if (user_id == rs.received_by_id) {
-                        // console.log('User ID:', user_id);
-                        // console.log('Received By ID:', rs.received_by_id);
-                        // // console.log('Matched!');
-                        // }
+                
                         if (user_id == rs.received_by_id) {
                             // $('.receiver_button').addClass('d-none');
                             $('.receiver_button').prop('hidden', false)
@@ -402,6 +397,41 @@
             });
 
             $(document).on('click', '#btn_receive', function() {
+
+                let table = $('#ts_tbl_serialized').DataTable();
+                let received_items = [];
+                let hasBlank = false;
+
+                table.rows().every(function() {
+                    let input = $(this.node()).find('.received-input');
+                    let qty = $.trim(input.val());
+
+                    if (qty === '') {
+                        hasBlank = true;
+                        input.addClass('is-invalid');
+                        return;
+                    }
+
+                    input.removeClass('is-invalid');
+
+                    received_items.push({
+                        id: input.data('id'), // transfer_stock_itemizeds.id
+                        ts_id: input.data('ts-id'),
+                        ts_no: input.data('ts-no'),
+                        mcode: input.data('mcode'),
+                        received_qty: qty
+                    });
+                });
+
+                if (hasBlank) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Incomplete',
+                        text: 'Please enter the received quantity for every item.'
+                    });
+                    return;
+                }
+
                 $.ajax({
                     url: "{{ route('received_ts') }}",
                     type: 'POST',
@@ -411,18 +441,75 @@
                         rs_id: $('#rs_id').val(),
                         rs_no: $('#rs_no').val(),
                         status: 'Received',
+                        received_items: received_items,
                         _token: '{{ csrf_token() }}'
                     },
                     success: function(res) {
-                        alert(res.message);
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Received',
+                            text: res.message
+                        });
                         $('#view_ts_modal').modal('hide');
-                        // reload your main TS list here so the status updates
                     },
                     error: function(xhr) {
-                        alert(xhr.responseJSON?.message ?? 'Something went wrong.');
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: xhr.responseJSON?.message ?? 'Something went wrong.'
+                        });
                     }
                 });
             });
+
+            $(document).on('click', '#btn_return_source', function() {
+
+                Swal.fire({
+                    title: 'Return to Source?',
+                    text: 'This transfer stock will be marked as Returned TS.',
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonText: 'Yes, return it',
+                    cancelButtonText: 'Cancel'
+                }).then(function(result) {
+                    if (!result.isConfirmed) {
+                        return;
+                    }
+
+                    $.ajax({
+                        url: "{{ route('return_ts') }}",
+                        type: 'POST',
+                        data: {
+                            _token: '{{ csrf_token() }}',
+                            ts_id: $('#ts_id').val(),
+                            ts_no: $('#ts_no').val(),
+                            rs_id: $('#rs_id').val(),
+                            rs_no: $('#rs_no').val(),
+                            status: 'Returned TS'
+                        },
+                        success: function(rs) {
+                            console.log(rs);
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Returned',
+                                text: rs.message
+                            });
+                            $('#view_ts_modal').modal('hide');
+                            $('#tblTransferStock').DataTable().ajax.reload(null, false);
+                        },
+                        error: function(xhr) {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Error',
+                                text: xhr.responseJSON?.message ??
+                                    'Something went wrong.'
+                            });
+                        }
+                    });
+                });
+            });
+
+
 
         });
     </script>

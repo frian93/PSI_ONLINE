@@ -1,0 +1,330 @@
+@extends('layout.app')
+@section('title', 'PSI Report')
+
+@section('styles')
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.12.1/css/dataTables.bootstrap5.min.css">
+    <link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.3.0/css/responsive.bootstrap.min.css">
+    <style>
+        .form-panel {
+            max-width: 1100px;
+            margin: 0 auto;
+            background: #fff;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 1.5rem;
+        }
+
+        .form-panel h5 {
+            font-weight: 600;
+            font-size: 1rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .row-field {
+            display: flex;
+            align-items: center;
+            margin-bottom: 0.3rem;
+        }
+
+        .row-field label {
+            width: 90px;
+            text-align: right;
+            margin: 0 0.75rem 0 0;
+            font-size: 0.85rem;
+            color: #333;
+            flex-shrink: 0;
+        }
+
+        .row-field .form-control,
+        .row-field .form-select,
+        .row-field .form-control-plaintext {
+            font-size: 0.85rem;
+            padding: 0.35rem 0.6rem;
+            height: auto;
+        }
+
+        table.item-table {
+            font-size: 0.85rem;
+        }
+
+        table.item-table th {
+            background: #f8f9fa;
+            text-align: center;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+
+        table.item-table td {
+            height: 42px;
+        }
+
+        .select2-container--default .select2-selection--single {
+            width: 32px;
+            height: 32px;
+            border: 1px solid #ced4da;
+            border-radius: .5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #fff;
+            padding: 0;
+        }
+
+        /* Hide the selected text — we only want the icon to show */
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            display: none !important;
+        }
+
+        /* Center the chevron arrow inside the square */
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            position: static !important;
+            height: auto;
+            width: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__arrow b {
+            border-color: #888 transparent transparent transparent;
+            border-style: solid;
+            border-width: 5px 4px 0 4px;
+            width: 0;
+            height: 0;
+            margin: 0;
+            font-size: 0;
+            line-height: 0;
+            color: transparent;
+        }
+
+        /* Make sure the native <select> underneath is never visible */
+        .select2-container--default .select2-selection--single select {
+            display: none !important;
+        }
+
+        /* Widen the dropdown panel so search + results are readable, even though trigger is tiny */
+        .select2-container {
+            width: 32px !important;
+            position: relative;
+        }
+
+        .select2-dropdown {
+            width: 260px !important;
+            max-width: calc(100vw - 20px) !important;
+        }
+
+        /*
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                .select2-container .select2-dropdown {
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                    left: auto !important;
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                    right: 0 !important;
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                } */
+
+        .select2-container--default .select2-search--dropdown .select2-search__field {
+            border: 1px solid #ced4da;
+            border-radius: .200rem;
+            padding: 4px 8px;
+            outline: none;
+        }
+
+        .select2-container--default .select2-search--dropdown .select2-search__field:focus {
+            border-color: #020202;
+            box-shadow: 0 0 0 .2rem rgba(13, 110, 253, .15);
+            outline: none;
+        }
+
+        @page {
+            size: legal;
+            margin-top: 0.25in;
+            margin-right: 0.5in;
+            margin-bottom: 0.5in;
+            margin-left: 0.5in;
+        }
+
+        table thead tr th {
+            border: 1px solid #c6c7c8 !important;
+        }
+
+        .table>:not(caption):not(thead)>*>* {
+            padding: .3rem .5rem !important;
+        }
+    </style>
+
+    <style>
+        /* for final qty in itemTableBody */
+        .d-fqty {
+            background-color: #fff8db !important;
+            border: 1px solid #e0a800 !important;
+            font-weight: 600;
+            cursor: text;
+            transition: all 0.2s ease;
+        }
+
+        .d-fqty:focus {
+            background-color: #fff !important;
+            border: 2px solid #0d6efd !important;
+            box-shadow: 0 0 5px rgba(13, 110, 253, 0.3);
+            outline: none;
+        }
+    </style>
+@endsection
+
+@section('content')
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <b class="mb-0">PSI Report Monitoring</b>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-sm" id="psi_report_tbl" style="width:100%; font-size:0.8rem;">
+            <thead>
+                <tr>
+                    <th>CODE</th>
+                    <th>NEWCODE</th>
+                    <th>BRAND</th>
+                    <th>MODEL NAME</th>
+                    <th>FREE</th>
+                    <th>RP</th>
+                    <th>SRP</th>
+                    <th>LC</th>
+                    <th>WA</th>
+                    <th>AP</th>
+                    <th>PLFOB</th>
+                    <th>PLFOBVAT</th>
+                    <th>DP</th>
+                    <th>PS</th>
+                    <th>PO</th>
+                    <th>LV</th>
+                    <th>WH</th>
+                    <th>PLY</th>
+                    <th>SLY</th>
+                    <th>BOH_LY</th>
+                    <th>VAR</th>
+                    <th>AFF_LY</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+@endsection
+
+@section('scripts')
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="https://cdn.datatables.net/1.12.1/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.12.1/js/dataTables.bootstrap5.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        $(function() {
+            const num = (d) => (d === null || d === '') ? '' : Number(d).toLocaleString();
+            const money = (d) => (d === null || d === '') ? '' :
+                Number(d).toLocaleString(undefined, {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+
+            $('#psi_report_tbl').DataTable({
+                processing: true,
+                serverSide: true,
+                scrollX: true,
+                pageLength: 25,
+                ajax: "{{ route('psi_report_data') }}",
+                columns: [{
+                        data: 'prod_c'
+                    }, // CODE
+                    {
+                        data: 'prod_cn'
+                    }, // NEWCODE
+                    {
+                        data: 'prodbrandn'
+                    }, // BRAND
+                    {
+                        data: 'prod_n'
+                    }, // MODEL NAME
+                    {
+                        data: 'free'
+                    }, // FREE
+                    {
+                        data: 'pc_rp',
+                        className: 'text-end',
+                        render: money
+                    }, // RP
+                    {
+                        data: 'pc_pa',
+                        className: 'text-end',
+                        render: money
+                    }, // SRP
+                    {
+                        data: 'pc_lc',
+                        className: 'text-end',
+                        render: money
+                    }, // LC
+                    {
+                        data: 'pc_wa',
+                        className: 'text-end',
+                        render: money
+                    }, // WA
+                    {
+                        data: 'pc_pd',
+                        className: 'text-end',
+                        render: money
+                    }, // AP
+                    {
+                        data: 'pc_fc',
+                        className: 'text-end',
+                        render: money
+                    }, // PLFOB
+                    {
+                        data: 'nwf',
+                        className: 'text-end',
+                        render: money
+                    }, // PLFOBVAT
+                    {
+                        data: 'pc_pd',
+                        className: 'text-end',
+                        render: money
+                    }, // DP
+                    {
+                        data: 'sprd',
+                        className: 'text-end'
+                    }, // PS
+                    {
+                        data: 'billptmp_status',
+                        className: 'text-end'
+                    }, // PO
+                    {
+                        data: 'pi_imp_lv',
+                        className: 'text-end'
+                    }, // LV
+                    {
+                        data: 'act',
+                        className: 'text-end'
+                    }, // WH
+                    {
+                        data: 'ly_purc',
+                        className: 'text-end',
+                        render: num
+                    }, // PLY
+                    {
+                        data: 'sly_q',
+                        className: 'text-end',
+                        render: num
+                    }, // SLY
+                    {
+                        data: 'pi_byear',
+                        className: 'text-end',
+                        render: num
+                    }, // BOH_LY
+                    {
+                        data: 'pi_yqa',
+                        className: 'text-end',
+                        render: num
+                    }, // VAR
+                    {
+                        data: 'pi_uq',
+                        className: 'text-end',
+                        render: num
+                    }, // AFF_LY
+                ]
+            });
+        });
+    </script>
+@endsection

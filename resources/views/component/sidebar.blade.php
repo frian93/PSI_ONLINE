@@ -135,6 +135,12 @@
                                 class="bi bi-table"></i><span class="link-text">DSCRR Monitoring</span></a>
                     </li>
 
+
+                    <li class="nav-item">
+                        <a href="{{ route('psi_report') }}" class="nav-link"><i class="bi bi-table"></i><span
+                                class="link-text">PSI Report</span></a>
+                    </li>
+
                     <!-- <li class="nav-item">
                         <a href="#" class="nav-link"><i class="bi bi-people-fill"></i><span class="link-text">Customers</span></a>
                     </li> -->

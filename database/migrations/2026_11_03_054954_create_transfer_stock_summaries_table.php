@@ -32,7 +32,7 @@ return new class extends Migration
             $table->string('released_by')->nullable();
             $table->string('delivered_by')->nullable();
             $table->string('received_by')->nullable();
-            $table->timestamp('received_date')->nullable();
+            $table->timestamp('receiver_date_process')->nullable();
             $table->string('ts_status')->nullable();
             $table->string('status')->default(1);
 

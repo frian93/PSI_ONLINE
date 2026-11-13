@@ -14,6 +14,7 @@ use App\Http\Controllers\MailController;
 use App\Http\Controllers\PickingController;
 use App\Http\Controllers\POController;
 use App\Http\Controllers\PriceListController;
+use App\Http\Controllers\PSIController;
 use App\Http\Controllers\ReleasingController;
 use App\Http\Controllers\RSFormController;
 use App\Http\Controllers\RSSummaryController;
@@ -116,6 +117,7 @@ Route::get('/display_ts_monitoring', [TSFormController::class, 'display_ts_monit
 Route::post('/get_ts_details', [TSFormController::class, 'get_ts_details'])->name('get_ts_details');
 Route::post('/save_received_qty', [TSFormController::class, 'save_received_qty'])->name('save_received_qty');
 Route::post('/received_ts', [TSFormController::class, 'received_ts'])->name('received_ts');
+Route::post('/return_ts', [TSFormController::class, 'return_ts'])->name('return_ts');
 
 
 Route::get('/show_picker_form_page', [PickingController::class, 'show_picker_form_page'])->name('show_picker_form_page');
@@ -139,3 +141,7 @@ Route::get('/get_serialized_items/{rs_no}', [ReleasingController::class, 'get_se
 
 Route::get('/show_arrival_page', [ArrivalController::class, 'show_arrival_page'])->name('show_arrival_page');
 Route::post('/get_po_data', [ArrivalController::class, 'get_po_data'])->name('get_po_data');
+
+// Route::post('/psiReport', [PSIController::class, 'psiReport'])->name('psiReport');
+Route::get('/psi-report', [PSIController::class, 'index'])->name('psi_report');
+Route::get('/psi-report/data', [PSIController::class, 'data'])->name('psi_report_data');

@@ -722,36 +722,115 @@ class TSFormController extends Controller
         }
     }
 
+    // public function received_ts(Request $request)
+    // {
+    //     $request->validate([
+    //         'ts_id'  => 'required',
+    //         'ts_no'  => 'required',
+    //         'rs_id'  => 'required',
+    //         'rs_no'  => 'required',
+    //         'status' => 'required|string',
+    //     ]);
+
+    //     $updated = TransferStockSummary::where('status', '1')
+    //         ->where('id', $request->ts_id)
+    //         ->where('ts_no', $request->ts_no)
+    //         ->where('rs_id', $request->rs_id)
+    //         ->where('rs_no', $request->rs_no)
+    //         ->update([
+    //             'ts_status' => $request->status,
+    //             'received_date' => now('Asia/Manila'),
+    //         ]);
+
+    //     if (!$updated) {
+    //         return response()->json([
+    //             'success' => false,
+    //             'message' => 'Transfer stock not found, or it is already marked as received.',
+    //         ], 404);
+    //     }
+
+    //     return response()->json([
+    //         'success' => true,
+    //         'message' => 'Transfer stock marked as received.',
+    //     ]);
+    // }
+
+
     public function received_ts(Request $request)
     {
         $request->validate([
-            'ts_id'  => 'required',
-            'ts_no'  => 'required',
-            'rs_id'  => 'required',
-            'rs_no'  => 'required',
-            'status' => 'required|string',
+            'ts_id'                       => 'required',
+            'received_items'              => 'required|array|min:1',
+            'received_items.*.id'         => 'required',
+            'received_items.*.received_qty' => 'required|numeric|min:0',
         ]);
 
-        $updated = TransferStockSummary::where('status', '1')
-            ->where('id', $request->ts_id)
-            ->where('ts_no', $request->ts_no)
-            ->where('rs_id', $request->rs_id)
-            ->where('rs_no', $request->rs_no)
-            ->update([
-                'ts_status' => $request->status,
-                'received_date' => now('Asia/Manila'),
-            ]);
 
-        if (!$updated) {
+        // dd($request->all());
+
+        DB::beginTransaction();
+
+        try {
+            foreach ($request->received_items as $item) {
+                TransferStockItemized::where('id', $item['id'])
+                    ->where('ts_id', $request->ts_id)
+                    ->update(['received_qty' => $item['received_qty']]);
+            }
+
+            TransferStockSummary::where('id', $request->ts_id)
+                ->update([
+                    'ts_status' => $request->status,
+                    'receiver_date_process' => now('Asia/Manila'),
+                ]);
+
+            DB::commit();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Transfer Stock received!'
+            ]);
+        } catch (\Exception $e) {
+            DB::rollBack();
+
             return response()->json([
                 'success' => false,
-                'message' => 'Transfer stock not found, or it is already marked as received.',
-            ], 404);
+                'message' => $e->getMessage()
+            ], 500);
         }
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Transfer stock marked as received.',
-        ]);
     }
+
+    public function return_ts(Request $request)
+    {
+
+        // dd($request->all());
+        $request->validate([
+            'ts_id' => 'required',
+        ]);
+
+        try {
+            $updated = TransferStockSummary::where('id', $request->ts_id)
+                ->update([
+                    'ts_status'             => 'Returned TS',
+                    'receiver_date_process' => now('Asia/Manila'),
+                ]);
+
+            if (!$updated) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Transfer Stock not found.'
+                ], 404);
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Transfer Stock returned to source.'
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage()
+            ], 500);
+        }
+    }
+    
 }
