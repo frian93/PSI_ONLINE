@@ -377,7 +377,9 @@
             $('#date, #discount, #terms, #address, #buyer_code, #customer_name, #coor, #reference').val('');
 
             // selects — reset to first option
-            $('#source, #destination, #rsType').prop('selectedIndex', 0);
+            // $('#source, #destination, #rsType').prop('selectedIndex', 0); 
+            $('#source, #destination').prop('selectedIndex', 0);
+
 
             var tbody = document.getElementById('itemTableBody');
             tbody.innerHTML =
@@ -616,6 +618,17 @@
 
         $(document).on('click', '#clear_btn', function() {
             clearFields();
+
+            $.ajax({
+                url: "{{ route('test') }}",
+                type: "GET",
+                success: function(response) {
+                    console.log(response);
+                },
+                error: function(xhr) {
+                    console.log(xhr.responseText);
+                }
+            });
         });
 
         $(document).on('click', '#save_rs_btn', function() {

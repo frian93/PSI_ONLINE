@@ -114,10 +114,10 @@
         }
 
         /*
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                .select2-container .select2-dropdown {
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                    left: auto !important;
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                    right: 0 !important;
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                } */
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    .select2-container .select2-dropdown {
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        left: auto !important;
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        right: 0 !important;
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    } */
 
         .select2-container--default .select2-search--dropdown .select2-search__field {
             border: 1px solid #ced4da;
@@ -172,33 +172,24 @@
     <div class="d-flex justify-content-between align-items-center mb-2">
         <b class="mb-0">PSI Report Monitoring</b>
     </div>
-
     <div class="table-responsive">
         <table class="table table-bordered table-sm" id="psi_report_tbl" style="width:100%; font-size:0.8rem;">
             <thead>
                 <tr>
-                    <th>CODE</th>
-                    <th>NEWCODE</th>
-                    <th>BRAND</th>
-                    <th>MODEL NAME</th>
-                    <th>FREE</th>
-                    <th>RP</th>
-                    <th>SRP</th>
-                    <th>LC</th>
-                    <th>WA</th>
-                    <th>AP</th>
-                    <th>PLFOB</th>
-                    <th>PLFOBVAT</th>
-                    <th>DP</th>
-                    <th>PS</th>
-                    <th>PO</th>
-                    <th>LV</th>
-                    <th>WH</th>
-                    <th>PLY</th>
-                    <th>SLY</th>
-                    <th>BOH_LY</th>
-                    <th>VAR</th>
-                    <th>AFF_LY</th>
+                    @foreach (['CODE', 'NEWCODE', 'BRAND', 'MODEL NAME', 'FREE', 'RP', 'SRP', 'LC', 'WA', 'AP', 'PLFOB', 'PLFOBVAT', 'DP', 'PS', 'PO', 'LV', 'WH', 'PLY', 'SLY', 'BOH_LY', 'VAR', 'AFF_LY'] as $h)
+                        <th rowspan="2" class="align-middle">{{ $h }}</th>
+                    @endforeach
+
+                    @foreach ($groups as $g)
+                        <th colspan="{{ count($subCols) }}" class="text-center bg-light">{{ $g }}</th>
+                    @endforeach
+                </tr>
+                <tr>
+                    @foreach ($groups as $g)
+                        @foreach ($subCols as $s)
+                            <th class="text-center">{{ $s }}</th>
+                        @endforeach
+                    @endforeach
                 </tr>
             </thead>
             <tbody></tbody>
@@ -212,6 +203,7 @@
     <script src="https://cdn.datatables.net/1.12.1/js/dataTables.bootstrap5.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
+
     <script>
         $(function() {
             const num = (d) => (d === null || d === '') ? '' : Number(d).toLocaleString();
@@ -221,110 +213,306 @@
                     maximumFractionDigits: 2
                 });
 
+            const groups = @json($groups);
+            const subs = @json($subCols);
+            const xrCols = ['XRYLM', 'XRMTD'];
+            const rCols = ['RYLM', 'RMTD'];
+            const sCols = ['SYLM', 'SMTD'];
+            const aCols = ['AYLM', 'AMTD'];
+            const realCols = 22;
+
+            let columns = [{
+                    data: 'prod_c'
+                }, // CODE
+                {
+                    data: 'prod_cn'
+                }, // NEWCODE
+                {
+                    data: 'prodbrandn'
+                }, // BRAND
+                {
+                    data: 'prod_n'
+                }, // MODEL NAME
+                {
+                    data: 'free'
+                }, // FREE
+                {
+                    data: 'pc_rp',
+                    className: 'text-end',
+                    render: money
+                }, // RP
+                {
+                    data: 'pc_pa',
+                    className: 'text-end',
+                    render: money
+                }, // SRP
+                {
+                    data: 'pc_lc',
+                    className: 'text-end',
+                    render: money
+                }, // LC
+                {
+                    data: 'pc_wa',
+                    className: 'text-end',
+                    render: money
+                }, // WA
+                {
+                    data: 'pc_pd',
+                    className: 'text-end',
+                    render: money
+                }, // AP
+                {
+                    data: 'pc_fc',
+                    className: 'text-end',
+                    render: money
+                }, // PLFOB
+                {
+                    data: 'nwf',
+                    className: 'text-end',
+                    render: money
+                }, // PLFOBVAT
+                {
+                    data: 'pc_pd',
+                    className: 'text-end',
+                    render: money
+                }, // DP
+                {
+                    data: 'sprd',
+                    className: 'text-end'
+                }, // PS
+                {
+                    data: 'billptmp_status',
+                    className: 'text-end'
+                }, // PO
+                {
+                    data: 'pi_imp_lv',
+                    className: 'text-end'
+                }, // LV
+                {
+                    data: 'act',
+                    className: 'text-end'
+                }, // WH
+                {
+                    data: 'ly_purc',
+                    className: 'text-end',
+                    render: num
+                }, // PLY
+                {
+                    data: 'sly_q',
+                    className: 'text-end',
+                    render: num
+                }, // SLY
+                {
+                    data: 'pi_byear',
+                    className: 'text-end',
+                    render: num
+                }, // BOH_LY
+                {
+                    data: 'pi_yqa',
+                    className: 'text-end',
+                    render: num
+                }, // VAR
+                {
+                    data: 'pi_uq',
+                    className: 'text-end',
+                    render: num
+                }, // AFF_LY
+            ];
+
+            // Branch columns: TOTAL, WH1, open branches x 20 sub-columns.
+            // Only XRYLM / XRMTD are filled, from the received transfer stocks.
+            groups.forEach(function(g) {
+                subs.forEach(function(s) {
+                    columns.push({
+                        // data: 'moves',
+                        data: null,
+                        className: 'text-end',
+                        orderable: false,
+                        searchable: false,
+                        render: function(data, type, row) {
+                            if (rCols.includes(s) && row.moves && row.moves[g] !==
+                                undefined) {
+                                return num(row.moves[g]);
+                            }
+                            if (sCols.includes(s) && row.sales && row.sales[g] !==
+                                undefined) {
+                                return num(row.sales[g]);
+                            }
+
+                            if (aCols.includes(s) && row.adjusts && row.adjusts[g] !==
+                                undefined) {
+                                return num(row.adjusts[g]);
+                            }
+                            return '';
+                        }
+                    });
+                });
+            });
+
             $('#psi_report_tbl').DataTable({
                 processing: true,
                 serverSide: true,
                 scrollX: true,
+                deferRender: true,
                 pageLength: 25,
-                ajax: "{{ route('psi_report_data') }}",
-                columns: [{
-                        data: 'prod_c'
-                    }, // CODE
-                    {
-                        data: 'prod_cn'
-                    }, // NEWCODE
-                    {
-                        data: 'prodbrandn'
-                    }, // BRAND
-                    {
-                        data: 'prod_n'
-                    }, // MODEL NAME
-                    {
-                        data: 'free'
-                    }, // FREE
-                    {
-                        data: 'pc_rp',
-                        className: 'text-end',
-                        render: money
-                    }, // RP
-                    {
-                        data: 'pc_pa',
-                        className: 'text-end',
-                        render: money
-                    }, // SRP
-                    {
-                        data: 'pc_lc',
-                        className: 'text-end',
-                        render: money
-                    }, // LC
-                    {
-                        data: 'pc_wa',
-                        className: 'text-end',
-                        render: money
-                    }, // WA
-                    {
-                        data: 'pc_pd',
-                        className: 'text-end',
-                        render: money
-                    }, // AP
-                    {
-                        data: 'pc_fc',
-                        className: 'text-end',
-                        render: money
-                    }, // PLFOB
-                    {
-                        data: 'nwf',
-                        className: 'text-end',
-                        render: money
-                    }, // PLFOBVAT
-                    {
-                        data: 'pc_pd',
-                        className: 'text-end',
-                        render: money
-                    }, // DP
-                    {
-                        data: 'sprd',
-                        className: 'text-end'
-                    }, // PS
-                    {
-                        data: 'billptmp_status',
-                        className: 'text-end'
-                    }, // PO
-                    {
-                        data: 'pi_imp_lv',
-                        className: 'text-end'
-                    }, // LV
-                    {
-                        data: 'act',
-                        className: 'text-end'
-                    }, // WH
-                    {
-                        data: 'ly_purc',
-                        className: 'text-end',
-                        render: num
-                    }, // PLY
-                    {
-                        data: 'sly_q',
-                        className: 'text-end',
-                        render: num
-                    }, // SLY
-                    {
-                        data: 'pi_byear',
-                        className: 'text-end',
-                        render: num
-                    }, // BOH_LY
-                    {
-                        data: 'pi_yqa',
-                        className: 'text-end',
-                        render: num
-                    }, // VAR
-                    {
-                        data: 'pi_uq',
-                        className: 'text-end',
-                        render: num
-                    }, // AFF_LY
-                ]
+                orderable: true,
+                lengthMenu: [25, 50, 100],
+                searchDelay: 500,
+                orderCellsTop: true,
+                ajax: {
+                    url: "{{ route('psi_report_data') }}",
+                    data: function(d) {
+                        // don't send the empty branch columns to the server
+                        d.columns = d.columns.slice(0, realCols);
+                    }
+                },
+                columns: columns
             });
         });
     </script>
+
+    {{-- <script>
+        $(function() {
+            const num = (d) => (d === null || d === '') ? '' : Number(d).toLocaleString();
+            const money = (d) => (d === null || d === '') ? '' :
+                Number(d).toLocaleString(undefined, {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+
+            const groupCount = {{ count($groups) }};
+            const subCount = {{ count($subCols) }};
+
+            let columns = [{
+                    data: 'prod_c'
+                }, // CODE
+                {
+                    data: 'prod_cn'
+                }, // NEWCODE
+                {
+                    data: 'prodbrandn'
+                }, // BRAND
+                {
+                    data: 'prod_n'
+                }, // MODEL NAME
+                {
+                    data: 'free'
+                }, // FREE
+                {
+                    data: 'pc_rp',
+                    className: 'text-end',
+                    render: money
+                }, // RP
+                {
+                    data: 'pc_pa',
+                    className: 'text-end',
+                    render: money
+                }, // SRP
+                {
+                    data: 'pc_lc',
+                    className: 'text-end',
+                    render: money
+                }, // LC
+                {
+                    data: 'pc_wa',
+                    className: 'text-end',
+                    render: money
+                }, // WA
+                {
+                    data: 'pc_pd',
+                    className: 'text-end',
+                    render: money
+                }, // AP
+                {
+                    data: 'pc_fc',
+                    className: 'text-end',
+                    render: money
+                }, // PLFOB
+                {
+                    data: 'nwf',
+                    className: 'text-end',
+                    render: money
+                }, // PLFOBVAT
+                {
+                    data: 'pc_pd',
+                    className: 'text-end',
+                    render: money
+                }, // DP
+                {
+                    data: 'sprd',
+                    className: 'text-end'
+                }, // PS
+                {
+                    data: 'billptmp_status',
+                    className: 'text-end'
+                }, // PO
+                {
+                    data: 'pi_imp_lv',
+                    className: 'text-end'
+                }, // LV
+                {
+                    data: 'act',
+                    className: 'text-end'
+                }, // WH
+                {
+                    data: 'ly_purc',
+                    className: 'text-end',
+                    render: num
+                }, // PLY
+                {
+                    data: 'sly_q',
+                    className: 'text-end',
+                    render: num
+                }, // SLY
+                {
+                    data: 'pi_byear',
+                    className: 'text-end',
+                    render: num
+                }, // BOH_LY
+                {
+                    data: 'pi_yqa',
+                    className: 'text-end',
+                    render: num
+                }, // VAR
+                {
+                    data: 'pi_uq',
+                    className: 'text-end',
+                    render: num
+                }, // AFF_LY
+            ];
+
+            // Branch columns: headers only, empty cells for now
+            for (let i = 0; i < groupCount * subCount; i++) {
+                columns.push({
+                    data: null,
+                    defaultContent: '',
+                    className: 'text-end',
+                    orderable: false,
+                    searchable: false
+                });
+            }
+            const realCols = 22;
+            $('#psi_report_tbl').DataTable({
+                processing: true,
+                serverSide: true,
+                scrollX: true,
+                deferRender: true,
+                pageLength: 25,
+                lengthMenu: [25, 50, 100],
+                searchDelay: 500,
+                orderCellsTop: true,
+                ajax: {
+                    url: "{{ route('psi_report_data') }}",
+                    data: function(d) {
+                        // don't send the empty branch columns to the server
+                        d.columns = d.columns.slice(0, realCols);
+                    }
+                },
+                columns: columns
+            });
+        });
+    </script> --}}
+
+
+
 @endsection

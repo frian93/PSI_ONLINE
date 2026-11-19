@@ -26,20 +26,21 @@ return new class extends Migration
             $table->string('final')->nullable();
             $table->string('up')->nullable();
             $table->string('inv_amount')->nullable();
-            $table->string('claimable')->nullable(); 
+            $table->string('claimable')->nullable();
             $table->string('terms')->nullable(); //if cash, credit etc.
+            $table->string('mcode')->nullable();
             $table->string('u_inc')->nullable();
             $table->string('inc_r')->nullable();
             $table->string('prep_by')->nullable(); //
             $table->string('coor')->nullable(); // kung san galing like FB, shopee, online, store etc.
-            $table->text('column_AT')->nullable(); 
-            $table->text('column_AU')->nullable(); 
-            $table->text('column_AV')->nullable(); 
-            $table->text('column_AW')->nullable(); 
-            $table->text('column_AX')->nullable(); 
-            $table->text('column_AY')->nullable(); 
-            $table->text('column_AZ')->nullable(); 
-            
+            $table->text('column_AT')->nullable();
+            $table->text('column_AU')->nullable();
+            $table->text('column_AV')->nullable();
+            $table->text('column_AW')->nullable();
+            $table->text('column_AX')->nullable();
+            $table->text('column_AY')->nullable();
+            $table->text('column_AZ')->nullable();
+
             // $table->string('doc_type')->nullable();
             // $table->string('doc_no')->nullable();
             // $table->string('m_code')->nullable();

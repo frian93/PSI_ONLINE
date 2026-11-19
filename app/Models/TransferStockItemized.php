@@ -11,11 +11,18 @@ class TransferStockItemized extends Model
     protected $guarded = [];
 
 
-    public function itemSerialized(){
+    public function itemSerialized()
+    {
         return $this->hasMany(TransferStockSerialized::class, 'ts_id', 'ts_id');
     }
 
-    public function summarizeTsItems(){
+    public function summarizeTsItems()
+    {
         return $this->hasOne(TransferStockSummary::class, 'id', 'ts_id');
+    }
+
+    public function TsSerialized()
+    {
+        return $this->hasMany(TransferStockSerialized::class, 'mcode', 'mcode');
     }
 }

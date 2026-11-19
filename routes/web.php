@@ -145,3 +145,6 @@ Route::post('/get_po_data', [ArrivalController::class, 'get_po_data'])->name('ge
 // Route::post('/psiReport', [PSIController::class, 'psiReport'])->name('psiReport');
 Route::get('/psi-report', [PSIController::class, 'index'])->name('psi_report');
 Route::get('/psi-report/data', [PSIController::class, 'data'])->name('psi_report_data');
+
+
+Route::get('/test', [PSIController::class, 'test'])->name('test');

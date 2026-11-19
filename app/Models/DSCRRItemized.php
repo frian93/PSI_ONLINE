@@ -10,4 +10,8 @@ class DSCRRItemized extends Model
     use HasFactory;
     protected $table = 'dscrr_itemized';
     protected $guarded = [];
+
+    public function dscBranchName() {
+        return $this->hasOne(Branches::class,'branch_code', 'column_AY');
+    }
 }

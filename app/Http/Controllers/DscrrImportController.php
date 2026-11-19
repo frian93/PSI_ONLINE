@@ -360,6 +360,7 @@ class DscrrImportController extends Controller
                     'inv_amount'    => $sheet->getCell("AH{$row}")->getCalculatedValue(),
                     'claimable'     => $sheet->getCell("AI{$row}")->getCalculatedValue(),
                     'terms'         => $sheet->getCell("AJ{$row}")->getCalculatedValue(),
+                    'mcode'         => $sheet->getCell("AK{$row}")->getCalculatedValue(),
                     'u_inc'         => $sheet->getCell("AM{$row}")->getCalculatedValue(),
                     'inc_r'         => $sheet->getCell("AN{$row}")->getCalculatedValue(),
                     'prep_by'       => $sheet->getCell("AO{$row}")->getCalculatedValue(),

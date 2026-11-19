@@ -2,6 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AdjustSummary;
+use App\Models\Branches;
+use App\Models\DSCRRItemized;
+use App\Models\TransferStockSummary;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Yajra\DataTables\Facades\DataTables;
@@ -17,10 +21,44 @@ class PSIController extends Controller
 
     public function index()
     {
-        return view('psi_report'); // change to your blade file name
+        $branches = Branches::where('status', 'Open')
+            ->orderBy('psi_vieworder', 'ASC')
+            ->get();
+
+        // Sub-columns repeated under every location, same order as the Excel
+        $subCols = [
+            'BOY',
+            'XRYLM',
+            'XRMTD',
+            'NRYLM',
+            'NRMTD',
+            'RYLM',
+            'RMTD',
+            'BYLM',
+            'BMTD',
+            'AYLM',
+            'AMTD',
+            'NSYLM',
+            'NSMTD',
+            'SYLM',
+            'SMTD',
+            'TAR',
+            'BOH',
+            'PC',
+            'TS',
+            'PO'
+        ];
+
+        // TOTAL and WH1 first, then each open branch
+        $groups = collect(['TOTAL'])
+            ->merge($branches->pluck('branch_name')) // <-- change to your branch code/name column
+            // ->unique()   // drop duplicates such as WH1
+            ->values();
+
+        return view('psi_report', compact('groups', 'subCols'));
     }
 
-    public function data()
+    public function data(Request $request)
     {
         $query = DB::table('billp_tmp')->select([
             'id',
@@ -47,6 +85,105 @@ class PSIController extends Controller
             'pi_uq',
         ]);
 
-        return DataTables::of($query)->make(true);
+        $total = cache()->remember('psi_report_total', 300, fn() => DB::table('billp_tmp')->count());
+
+        $moves   = [];
+        $sales   = [];
+        $adjusts = [];
+
+        // Net received qty per mcode per branch: +received to ship_to, -qty from ship_from
+        //!TS
+        $summaries = TransferStockSummary::with('TsItemized')
+            ->where('status', '1')
+            ->where('ts_status', 'Received')
+            ->get();
+
+        foreach ($summaries as $ts) {
+            foreach ($ts->TsItemized as $item) {
+                if ($item->status != '1' || $item->received_qty === null) {
+                    continue;
+                }
+                $code         = trim($item->mcode);
+                $received_qty = (float) $item->received_qty;
+                $qty          = (float) $item->qty;
+
+                $moves[$code][$ts->ship_to]   = ($moves[$code][$ts->ship_to]   ?? 0) + $received_qty;
+                $moves[$code][$ts->ship_from] = ($moves[$code][$ts->ship_from] ?? 0) - $qty;
+
+                // TOTAL = sum of all branches = received in minus sent out
+                $moves[$code]['TOTAL'] = ($moves[$code]['TOTAL'] ?? 0) + $received_qty - $qty;
+            }
+        }
+
+        // Sales (DSC) per mcode per branch -> SYLM / SMTD
+        //!DSC
+        $dscItemized = DSCRRItemized::with('dscBranchName')->where('status', '1')->get();
+        foreach ($dscItemized as $dsc) {
+            $code   = trim($dsc->mcode);
+            $branch = $dsc->dscBranchName->branch_name ?? null;
+            $qty    = (float) $dsc->qty;
+
+            if (!$code || !$branch) {
+                continue;
+            }
+
+            $sales[$code][$branch] = ($sales[$code][$branch] ?? 0) - $qty;
+            $sales[$code]['TOTAL'] = ($sales[$code]['TOTAL'] ?? 0) - $qty;
+        }
+
+        // Adjustments per mcode per branch -> AYLM / AMTD (qty is already + or -)
+        //!ADJUST
+        $adjustSummaries = AdjustSummary::with('adjustItemized')
+            ->where('status', '1')
+            ->get();
+
+        foreach ($adjustSummaries as $adj) {
+            $branch = $adj->branch;
+
+            foreach ($adj->adjustItemized as $item) {
+                if ($item->status != '1') {
+                    continue;
+                }
+                $code = trim($item->mcode);
+                $qty  = (float) $item->qty;
+
+                $adjusts[$code][$branch] = ($adjusts[$code][$branch] ?? 0) + $qty;
+                $adjusts[$code]['TOTAL'] = ($adjusts[$code]['TOTAL'] ?? 0) + $qty;
+            }
+        }
+
+        return DataTables::of($query)
+            ->setTotalRecords($total)
+            ->addColumn('moves',   fn($row) => (object) ($moves[trim($row->prod_c)] ?? []))
+            ->addColumn('sales',   fn($row) => (object) ($sales[trim($row->prod_c)] ?? []))
+            ->addColumn('adjusts', fn($row) => (object) ($adjusts[trim($row->prod_c)] ?? []))
+            ->filter(function ($q) use ($request) {
+                $kw = trim($request->input('search.value', ''));
+                if ($kw !== '') {
+                    $q->where(function ($w) use ($kw) {
+                        $w->where('prod_c', 'like', "$kw%")
+                            ->orWhere('prod_cn', 'like', "$kw%")
+                            ->orWhere('prod_n', 'like', "%$kw%")
+                            ->orWhere('prodbrandn', 'like', "$kw%");
+                    });
+                }
+            }, true)
+            ->rawColumns(['moves', 'sales', 'adjusts'])
+            ->make(true);
+    }
+
+
+    public function test(Request $request)
+    {
+        // $data = TransferStockSummary::with([
+        //     'TsItemized.TsSerialized'
+        // ])->get();
+
+        // $data =  $dscItemized = DSCRRItemized::with('dscBranchName')->where('status', '1')->get()->toArray();
+
+        $data = AdjustSummary::with('adjustItemized')->get()->toArray();
+
+        dd($data);
+        // return json_encode($test);
     }
 }

@@ -18,7 +18,7 @@ return new class extends Migration
             $table->string('branch_desc')->nullable();
             $table->string('branch_address')->nullable();
             $table->string('company_code')->nullable();
-            $table->string('psi_vieworder')->nullable();
+            $table->integer('psi_vieworder')->nullable();
             $table->integer('LV')->nullable();
             $table->string('region')->nullable();
             $table->string('warehouse_code')->nullable();

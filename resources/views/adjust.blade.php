@@ -179,9 +179,9 @@
                 <input type="text" class="form-control" id="remarks">
             </div>
             <!-- <div class="row-field">
-                            <label for="address">Address:</label>
-                            <input type="text" class="form-control" id="address">
-                        </div> -->
+                                    <label for="address">Address:</label>
+                                    <input type="text" class="form-control" id="address">
+                                </div> -->
         </div>
 
         <!-- Column 3 -->
@@ -189,6 +189,7 @@
             <div class="row-field">
                 <label for="buyercode">Prepared By</label>
                 <input type="text" class="form-control" id="prepared_by" value="{{ Auth::user()->name }}" readonly>
+                <input type="hidden" id="prepared_by_id" name="prepared_by_id" value="{{ Auth::id() }}">
             </div>
             <div class="row-field">
                 <label for="coor">Approved By</label>

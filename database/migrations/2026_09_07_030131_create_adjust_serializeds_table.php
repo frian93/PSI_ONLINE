@@ -13,6 +13,7 @@ return new class extends Migration
     {
         Schema::create('adjust_serializeds', function (Blueprint $table) {
             $table->id();
+            $table->string('adjust_id')->nullable();
             $table->string('doc_id')->nullable();
             $table->string('mcode')->nullable();
             $table->string('serial_no')->nullable();

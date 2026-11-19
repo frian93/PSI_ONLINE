@@ -8,6 +8,7 @@ use App\Models\AdjustSummary;
 use App\Models\Branches;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Yajra\DataTables\Facades\DataTables;
 
 class AdjustController extends Controller
@@ -34,44 +35,131 @@ class AdjustController extends Controller
         return response()->json(['doc_id' => $doc_id]);
     }
 
+    // public function save_adjust_data(Request $request)
+    // {
+    //     dd($request->all());
+    //     return;
+    //     $adjust_itemized = collect($request->adjust_itemized)->map(function ($item) use ($request) {
+    //         return [
+    //             'doc_id'      => $request->adjust_summary['doc_id'],
+    //             'mcode'       => $item['mcode'],
+    //             'model_name'  => $item['model_name'] ?? null,
+    //             'free_guide'  => $item['free_guide'] ?? null,
+    //             'qty'         => $item['qty'],
+    //             'srp'         => str_replace(',', '', $item['srp']),
+    //             'created_at'  => now(),
+    //             'updated_at'  => now(),
+    //         ];
+    //     })->toArray();
+    //     AdjustItemized::insert($adjust_itemized);
+
+    //     $adjust_serialized = collect($request->adjust_serialized)->map(function ($item) use ($request) {
+    //         return [
+    //             'doc_id'      => $request->adjust_summary['doc_id'],
+    //             'mcode'       => $item['mcode'],
+    //             'serial_no'   => $item['serial_number'],
+    //             'created_at'  => now(),
+    //             'updated_at'  => now(),
+    //         ];
+    //     })->toArray();
+    //     AdjustSerialized::insert($adjust_serialized);
+
+    //     AdjustSummary::create([
+    //         'adjust_id' => $request->adjust_summary->id,
+    //         'doc_id' => $request->adjust_summary['doc_id'],
+    //         'doc_ref' => $request->adjust_summary['doc_ref'],
+    //         'transaction_date' => $request->adjust_summary['date'],
+    //         'branch' => $request->adjust_summary['branch'],
+    //         'remarks' => $request->adjust_summary['remarks'],
+    //         'adjust_status' => 'Pending',
+    //         'prepared_by' => $request->adjust_summary['prepared_by'],
+    //         'approved_by' => $request->adjust_summary['approved_by'],
+    //         'released_by' => $request->adjust_summary['approved_by'],
+    //     ]);
+    // }
+
     public function save_adjust_data(Request $request)
     {
-        $adjust_itemized = collect($request->adjust_itemized)->map(function ($item) use ($request) {
-            return [
-                'doc_id'      => $request->adjust_summary['doc_id'],
-                'mcode'       => $item['mcode'],
-                'model_name'  => $item['model_name'] ?? null,
-                'free_guide'  => $item['free_guide'] ?? null,
-                'qty'         => $item['qty'],
-                'srp'         => str_replace(',', '', $item['srp']),
-                'created_at'  => now(),
-                'updated_at'  => now(),
-            ];
-        })->toArray();
-        AdjustItemized::insert($adjust_itemized);
-
-        $adjust_serialized = collect($request->adjust_serialized)->map(function ($item) use ($request) {
-            return [
-                'doc_id'      => $request->adjust_summary['doc_id'],
-                'mcode'       => $item['mcode'],
-                'serial_no'   => $item['serial_number'],
-                'created_at'  => now(),
-                'updated_at'  => now(),
-            ];
-        })->toArray();
-        AdjustSerialized::insert($adjust_serialized);
-
-        AdjustSummary::create([
-            'doc_id' => $request->adjust_summary['doc_id'],
-            'doc_ref' => $request->adjust_summary['doc_ref'],
-            'transaction_date' => $request->adjust_summary['date'],
-            'branch' => $request->adjust_summary['branch'],
-            'remarks' => $request->adjust_summary['remarks'],
-            'adjust_status' => 'Pending',
-            'prepared_by' => $request->adjust_summary['prepared_by'],
-            'approved_by' => $request->adjust_summary['approved_by'],
-            'released_by' => $request->adjust_summary['approved_by'],
+        $request->validate([
+            'adjust_summary'         => 'required|array',
+            'adjust_summary.doc_id'  => 'required',
+            'adjust_summary.date'    => 'required',
+            'adjust_summary.branch'  => 'required',
+            'adjust_itemized'        => 'required|array|min:1',
         ]);
+
+        $summary = $request->adjust_summary;
+
+        DB::beginTransaction();
+
+        try {
+            // 1. Summary
+            $adjust = AdjustSummary::create([
+                'doc_id'           => $summary['doc_id'],
+                'doc_ref'          => $summary['doc_ref'] ?? null,
+                'transaction_date' => $summary['date'],
+                'branch'           => $summary['branch'],
+                'remarks'          => $summary['remarks'] ?? null,
+                'adjust_status'    => 'Pending',
+                'prepared_by'      => $summary['prepared_by'] ?? null,
+                'approved_by'      => $summary['approved_by'] ?? null,
+                'released_by'      => $summary['released_by'] ?? $summary['approved_by'] ?? null,
+            ]);
+
+            $adjust_id = $adjust->id; // generated primary key
+
+            // dd($adjust_id);
+            // return;
+
+            // 2. Itemized
+            $adjust_itemized = collect($request->adjust_itemized)->map(function ($item) use ($summary, $adjust_id) {
+                return [
+                    'adjust_id'  => $adjust_id,          // remove if this table has no adjust_id column
+                    'doc_id'     => $summary['doc_id'],
+                    'mcode'      => $item['mcode'],
+                    'model_name' => $item['model_name'] ?? null,
+                    'free_guide' => $item['free_guide'] ?? null,
+                    'qty'        => $item['qty'],
+                    'srp'        => str_replace(',', '', $item['srp'] ?? 0),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ];
+            })->toArray();
+
+            AdjustItemized::insert($adjust_itemized);
+
+            // 3. Serialized
+            $adjust_serialized = collect($request->adjust_serialized ?? [])
+                ->filter(fn($item) => !empty($item['serial_number']))
+                ->map(function ($item) use ($summary, $adjust_id) {
+                    return [
+                        'adjust_id'  => $adjust_id,      // remove if this table has no adjust_id column
+                        'doc_id'     => $summary['doc_id'],
+                        'mcode'      => $item['mcode'],
+                        'serial_no'  => $item['serial_number'],
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ];
+                })->values()->toArray();
+
+            if (!empty($adjust_serialized)) {
+                AdjustSerialized::insert($adjust_serialized);
+            }
+
+            DB::commit();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Adjustment successfully saved!',
+            ]);
+        } catch (\Exception $e) {
+            DB::rollBack();
+
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 500);
+        }
     }
 
     public function show_adjust_monitoring()
