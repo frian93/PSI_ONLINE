@@ -6,6 +6,7 @@ use App\Models\AdjustItemized;
 use App\Models\AdjustSerialized;
 use App\Models\AdjustSummary;
 use App\Models\Branches;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -17,9 +18,12 @@ class AdjustController extends Controller
     public function show_adjust_page()
     {
         $branches = Branches::select('branch_name', 'branch_desc')->where('status', 'Open')->get();
-        return view('adjust', [
-            'branches' => $branches,
-        ]);
+        $approver = User::where('status', '1')->get();
+        // return view('adjust', [
+        //     'branches' => $branches,
+        // ]);
+
+        return view('adjust', compact('branches', 'approver'));
     }
 
     public function get_next_doc_id()
@@ -90,6 +94,9 @@ class AdjustController extends Controller
 
         $summary = $request->adjust_summary;
 
+        // dd($summary);
+        // return;
+
         DB::beginTransaction();
 
         try {
@@ -101,7 +108,7 @@ class AdjustController extends Controller
                 'branch'           => $summary['branch'],
                 'remarks'          => $summary['remarks'] ?? null,
                 'adjust_status'    => 'Pending',
-                'prepared_by'      => $summary['prepared_by'] ?? null,
+                'prepared_by'      => $summary['prepared_by_id'] ?? null,
                 'approved_by'      => $summary['approved_by'] ?? null,
                 'released_by'      => $summary['released_by'] ?? $summary['approved_by'] ?? null,
             ]);

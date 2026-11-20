@@ -13,6 +13,7 @@ return new class extends Migration
     {
         Schema::create('break_itemizeds', function (Blueprint $table) {
             $table->id();
+            $table->integer('break_id')->nullable();
             $table->integer('doc_id')->nullable();
             $table->string('mcode')->nullable();
             $table->string('model_name')->nullable();

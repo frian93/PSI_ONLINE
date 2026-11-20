@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\AdjustSummary;
 use App\Models\Branches;
+use App\Models\BreakItemized;
+use App\Models\BreakSummary;
 use App\Models\DSCRRItemized;
 use App\Models\TransferStockSummary;
 use Illuminate\Http\Request;
@@ -90,6 +92,7 @@ class PSIController extends Controller
         $moves   = [];
         $sales   = [];
         $adjusts = [];
+        $breaks  = [];
 
         // Net received qty per mcode per branch: +received to ship_to, -qty from ship_from
         //!TS
@@ -152,11 +155,31 @@ class PSIController extends Controller
             }
         }
 
+        // Breaks per mcode per branch -> BYLM / BMTD (qty is already + or -)
+        //!BREAK
+        $breakSummaries = BreakSummary::with('breakItemized')
+            ->where('status', '1')
+            ->get();
+
+        foreach ($breakSummaries as $brk) {
+            $branch = $brk->branch;
+
+            foreach ($brk->breakItemized as $item) {
+                $code = trim($item->mcode);
+                $qty  = (float) $item->qty;
+
+                $breaks[$code][$branch] = ($breaks[$code][$branch] ?? 0) + $qty;
+                $breaks[$code]['TOTAL'] = ($breaks[$code]['TOTAL'] ?? 0) + $qty;
+            }
+        }
+        // dd($breakSummaries);
+
         return DataTables::of($query)
             ->setTotalRecords($total)
             ->addColumn('moves',   fn($row) => (object) ($moves[trim($row->prod_c)] ?? []))
             ->addColumn('sales',   fn($row) => (object) ($sales[trim($row->prod_c)] ?? []))
             ->addColumn('adjusts', fn($row) => (object) ($adjusts[trim($row->prod_c)] ?? []))
+            ->addColumn('breaks',  fn($row) => (object) ($breaks[trim($row->prod_c)] ?? []))
             ->filter(function ($q) use ($request) {
                 $kw = trim($request->input('search.value', ''));
                 if ($kw !== '') {
@@ -168,7 +191,7 @@ class PSIController extends Controller
                     });
                 }
             }, true)
-            ->rawColumns(['moves', 'sales', 'adjusts'])
+            ->rawColumns(['moves', 'sales', 'adjusts', 'breaks'])
             ->make(true);
     }
 
@@ -181,7 +204,11 @@ class PSIController extends Controller
 
         // $data =  $dscItemized = DSCRRItemized::with('dscBranchName')->where('status', '1')->get()->toArray();
 
-        $data = AdjustSummary::with('adjustItemized')->get()->toArray();
+        // $data = AdjustSummary::with('adjustItemized')->get()->toArray();
+
+        $data = BreakSummary::with([
+            'breakItemized.breakSerialized'
+        ])->get()->toArray();
 
         dd($data);
         // return json_encode($test);

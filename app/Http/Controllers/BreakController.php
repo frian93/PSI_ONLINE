@@ -6,19 +6,23 @@ use App\Models\Branches;
 use App\Models\BreakItemized;
 use App\Models\BreakSerialized;
 use App\Models\BreakSummary;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Yajra\DataTables\Facades\DataTables;
 
 class BreakController extends Controller
 {
     //
-        public function show_break_page()
+    public function show_break_page()
     {
         $branches = Branches::select('branch_name', 'branch_desc')->where('status', 'Open')->get();
-        return view('breaks', [
-            'branches' => $branches,
-        ]);
+        $approver = User::where('status', '1')->get();
+        // return view('breaks', [
+        //     'branches' => $branches,
+        // ]);
+        return view('breaks', compact(['branches', 'approver']));
     }
 
     public function get_brk_next_doc_id()
@@ -34,44 +38,125 @@ class BreakController extends Controller
         return response()->json(['doc_id' => $doc_id]);
     }
 
+    // public function save_break_data(Request $request)
+    // {
+    //     $break_itemized = collect($request->break_itemized)->map(function ($item) use ($request) {
+    //         return [
+    //             'doc_id'      => $request->break_summary['doc_id'],
+    //             'mcode'       => $item['mcode'],
+    //             'model_name'  => $item['model_name'] ?? null,
+    //             'free_guide'  => $item['free_guide'] ?? null,
+    //             'qty'         => $item['qty'],
+    //             'srp'         => str_replace(',', '', $item['srp']),
+    //             'created_at'  => now(),
+    //             'updated_at'  => now(),
+    //         ];
+    //     })->toArray();
+    //     BreakItemized::insert($break_itemized);
+
+    //     $break_serialized = collect($request->break_serialized)->map(function ($item) use ($request) {
+    //         return [
+    //             'doc_id'      => $request->break_summary['doc_id'],
+    //             'mcode'       => $item['mcode'],
+    //             'serial_no'   => $item['serial_number'],
+    //             'created_at'  => now(),
+    //             'updated_at'  => now(),
+    //         ];
+    //     })->toArray();
+    //     BreakSerialized::insert($break_serialized);
+
+    //     BreakSummary::create([
+    //         'doc_id' => $request->break_summary['doc_id'],
+    //         'doc_ref' => $request->break_summary['doc_ref'],
+    //         'transaction_date' => $request->break_summary['date'],
+    //         'branch' => $request->break_summary['branch'],
+    //         'remarks' => $request->break_summary['remarks'],
+    //         'break_status' => 'Pending',
+    //         'prepared_by' => $request->break_summary['prepared_by'],
+    //         'approved_by' => $request->break_summary['approved_by'],
+    //         'released_by' => $request->break_summary['approved_by'],
+    //     ]);
+    // }
+
     public function save_break_data(Request $request)
     {
-        $break_itemized = collect($request->break_itemized)->map(function ($item) use ($request) {
-            return [
-                'doc_id'      => $request->break_summary['doc_id'],
-                'mcode'       => $item['mcode'],
-                'model_name'  => $item['model_name'] ?? null,
-                'free_guide'  => $item['free_guide'] ?? null,
-                'qty'         => $item['qty'],
-                'srp'         => str_replace(',', '', $item['srp']),
-                'created_at'  => now(),
-                'updated_at'  => now(),
-            ];
-        })->toArray();
-        BreakItemized::insert($break_itemized);
-
-        $break_serialized = collect($request->break_serialized)->map(function ($item) use ($request) {
-            return [
-                'doc_id'      => $request->break_summary['doc_id'],
-                'mcode'       => $item['mcode'],
-                'serial_no'   => $item['serial_number'],
-                'created_at'  => now(),
-                'updated_at'  => now(),
-            ];
-        })->toArray();
-        BreakSerialized::insert($break_serialized);
-
-        BreakSummary::create([
-            'doc_id' => $request->break_summary['doc_id'],
-            'doc_ref' => $request->break_summary['doc_ref'],
-            'transaction_date' => $request->break_summary['date'],
-            'branch' => $request->break_summary['branch'],
-            'remarks' => $request->break_summary['remarks'],
-            'break_status' => 'Pending',
-            'prepared_by' => $request->break_summary['prepared_by'],
-            'approved_by' => $request->break_summary['approved_by'],
-            'released_by' => $request->break_summary['approved_by'],
+        $request->validate([
+            'break_summary'         => 'required|array',
+            'break_summary.doc_id'  => 'required',
+            'break_summary.date'    => 'required',
+            'break_summary.branch'  => 'required',
+            'break_itemized'        => 'required|array|min:1',
         ]);
+
+        $summary = $request->break_summary;
+
+        DB::beginTransaction();
+
+        try {
+            // 1. Summary
+            $break = BreakSummary::create([
+                'doc_id'           => $summary['doc_id'],
+                'doc_ref'          => $summary['doc_ref'] ?? null,
+                'transaction_date' => $summary['date'],
+                'branch'           => $summary['branch'],
+                'remarks'          => $summary['remarks'] ?? null,
+                'break_status'     => 'Pending',
+                'prepared_by'      => $summary['prepared_by'] ?? null,
+                'approved_by'      => $summary['approved_by'] ?? null,
+                'released_by'      => $summary['released_by'] ?? $summary['approved_by'] ?? null,
+            ]);
+
+            $break_id = $break->id; // summary primary key
+
+            // 2. Itemized
+            $break_itemized = collect($request->break_itemized)->map(function ($item) use ($summary, $break_id) {
+                return [
+                    'break_id'   => $break_id,
+                    'doc_id'     => $summary['doc_id'],
+                    'mcode'      => $item['mcode'],
+                    'model_name' => $item['model_name'] ?? null,
+                    'free_guide' => $item['free_guide'] ?? null,
+                    'qty'        => $item['qty'],
+                    'srp'        => str_replace(',', '', $item['srp'] ?? 0),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ];
+            })->toArray();
+
+            BreakItemized::insert($break_itemized);
+
+            // 3. Serialized
+            $break_serialized = collect($request->break_serialized ?? [])
+                ->filter(fn($item) => !empty($item['serial_number']))
+                ->map(function ($item) use ($summary, $break_id) {
+                    return [
+                        'break_id'   => $break_id,
+                        'doc_id'     => $summary['doc_id'],
+                        'mcode'      => $item['mcode'],
+                        'serial_no'  => $item['serial_number'],
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ];
+                })->values()->toArray();
+
+            if (!empty($break_serialized)) {
+                BreakSerialized::insert($break_serialized);
+            }
+
+            DB::commit();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Break successfully saved!',
+            ]);
+        } catch (\Exception $e) {
+            DB::rollBack();
+
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 500);
+        }
     }
 
     public function show_break_monitoring()

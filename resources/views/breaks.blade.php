@@ -177,9 +177,9 @@
                 <input type="text" class="form-control" id="remarks">
             </div>
             <!-- <div class="row-field">
-                    <label for="address">Address:</label>
-                    <input type="text" class="form-control" id="address">
-                </div> -->
+                                                <label for="address">Address:</label>
+                                                <input type="text" class="form-control" id="address">
+                                            </div> -->
         </div>
 
         <!-- Column 3 -->
@@ -187,14 +187,33 @@
             <div class="row-field">
                 <label for="buyercode">Prepared By</label>
                 <input type="text" class="form-control" id="prepared_by" value="{{ Auth::user()->name }}">
+                <input type="text" class="form-control" id="prepared_by_id" value="{{ Auth::user()->id }}" hidden>
             </div>
             <div class="row-field">
                 <label for="coor">Approved By</label>
-                <input type="text" class="form-control" id="approved_by">
+                {{-- <input type="text" class="form-control" id="approved_by"> --}}
+                <select class="form-select" id="approved_by" name="approved_by">
+                    <option value="">Select Approver</option>
+
+                    @foreach ($approver as $approvers)
+                        <option value="{{ $approvers->id }}">
+                            {{ $approvers->name }}
+                        </option>
+                    @endforeach
+                </select>
             </div>
             <div class="row-field">
                 <label for="customerName">Released By</label>
-                <input type="text" class="form-control" id="released_by">
+                {{-- <input type="text" class="form-control" id="released_by"> --}}
+                <select class="form-select" id="released_by" name="released_by">
+                    <option value="">Select Released by</option>
+
+                    @foreach ($approver as $approvers)
+                        <option value="{{ $approvers->id }}">
+                            {{ $approvers->name }}
+                        </option>
+                    @endforeach
+                </select>
             </div>
 
         </div>
@@ -234,7 +253,8 @@
                     <td><input type="text" class="form-control form-control-sm border-0 d-free-guide" readonly></td>
                     <td><input type="number" class="form-control form-control-sm d-qty border-0"></td>
                     <td><input type="text" class="form-control form-control-sm border-0 d-srp" readonly></td>
-                    <td><button class="btn btn-outline-dark btn-sm serialized_btn" data-row_no="1">Serialized</button></td>
+                    <td><button class="btn btn-outline-dark btn-sm serialized_btn" data-row_no="1">Serialized</button>
+                    </td>
                 </tr>
             </tbody>
             <tfoot>
@@ -328,6 +348,7 @@
                 doc_ref: $('#doc_ref').val(),
                 remarks: $('#remarks').val(),
                 prepared_by: $('#prepared_by').val(),
+                prepared_by_id: $('#prepared_by_id').val(),
                 approved_by: $('#approved_by').val(),
                 released_by: $('#released_by').val(),
             };
@@ -622,9 +643,113 @@
 
         $(document).on('click', '#save_brk_btn', function() {
             var break_summary = getBreakSummary();
-            var break_itemized = getItemRows();
+            var allRows = getItemRows();
             var break_serialized = serialized_table_data;
 
+            // ---- 1. Required summary fields ----
+            const requiredFields = [{
+                    id: '#tdate',
+                    key: 'date',
+                    label: 'Date'
+                },
+                {
+                    id: '#branch',
+                    key: 'branch',
+                    label: 'Branch'
+                },
+                {
+                    id: '#doc_id',
+                    key: 'doc_id',
+                    label: 'Doc ID'
+                },
+                {
+                    id: '#doc_ref',
+                    key: 'doc_ref',
+                    label: 'Doc Ref'
+                },
+                {
+                    id: '#prepared_by',
+                    key: 'prepared_by',
+                    label: 'Prepared By'
+                },
+                {
+                    id: '#approved_by',
+                    key: 'approved_by',
+                    label: 'Approved By'
+                },
+                {
+                    id: '#released_by',
+                    key: 'released_by',
+                    label: 'Released By'
+                },
+                // { id: '#doc_ref', key: 'doc_ref', label: 'Doc Ref' },   // uncomment to require
+                // { id: '#remarks', key: 'remarks', label: 'Remarks' },   // uncomment to require
+            ];
+
+            let missing = [];
+            requiredFields.forEach(function(f) {
+                let val = $.trim(break_summary[f.key] || '');
+                if (val === '') {
+                    missing.push(f);
+                    $(f.id).addClass('is-invalid');
+                } else {
+                    $(f.id).removeClass('is-invalid');
+                }
+            });
+
+            if (missing.length > 0) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Incomplete details',
+                    html: 'Please complete the following before saving:<br><br><b>' +
+                        missing.map(f => f.label).join('<br>') + '</b>'
+                }).then(function() {
+                    $(missing[0].id).focus();
+                });
+                return;
+            }
+
+            // ---- 2. Item rows: ignore fully blank rows, block incomplete ones ----
+            let break_itemized = [];
+            let incompleteLines = [];
+
+            allRows.forEach(function(r, i) {
+                let mcode = $.trim(r.mcode || '');
+                let qty = $.trim(String(r.qty ?? ''));
+
+                if (mcode === '' && qty === '') {
+                    return; // skip empty row
+                }
+
+                let qtyValid = qty !== '' && !isNaN(Number(qty)) && Number(qty) !== 0;
+                if (mcode === '' || !qtyValid) {
+                    incompleteLines.push(i + 1);
+                    return;
+                }
+
+                break_itemized.push(r);
+            });
+
+            if (incompleteLines.length > 0) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Incomplete items',
+                    html: 'Each item needs an MCode and a valid quantity (not blank or 0).<br><br>' +
+                        'Check row(s): <b>' + incompleteLines.join(', ') + '</b>'
+                });
+                return;
+            }
+
+            if (break_itemized.length === 0) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Nothing to save',
+                    text: 'Please add at least one item with a quantity.'
+                });
+                return;
+            }
+
+            // ---- 3. Confirm and save ----
             Swal.fire({
                 title: "Are you sure?",
                 text: "Press 'Yes' to proceed",
@@ -645,40 +770,53 @@
                 },
                 buttonsStyling: false,
             }).then((result) => {
-                if (result.isConfirmed) {
-                    $.ajax({
-                        url: "{{ route('save_break_data') }}",
-                        type: "POST",
-                        data: {
-                            _token: "{{ csrf_token() }}",
-                            break_summary: break_summary,
-                            break_itemized: break_itemized,
-                            break_serialized: break_serialized,
-                        },
-                        success: function(response) {
-                            Swal.fire({
-                                title: "Success",
-                                text: "Break request created",
-                                icon: "success",
-                                confirmButtonText: "OK",
-                                width: '400px',
-                                padding: '2rem',
-                                customClass: {
-                                    confirmButton: 'btn btn-dark btn-sm px-4',
-                                    title: 'fs-4',
-                                    htmlContainer: 'fs-6'
-                                },
-                                buttonsStyling: false,
-                            });
-                            clearFields();
-                        }
-                    });
-
-
+                if (!result.isConfirmed) {
+                    return;
                 }
+
+                $('#save_brk_btn').prop('disabled', true);
+
+                $.ajax({
+                    url: "{{ route('save_break_data') }}",
+                    type: "POST",
+                    data: {
+                        _token: "{{ csrf_token() }}",
+                        break_summary: break_summary,
+                        break_itemized: break_itemized,
+                        break_serialized: break_serialized,
+                    },
+                    success: function(response) {
+                        Swal.fire({
+                            title: "Success",
+                            text: "Break request created",
+                            icon: "success",
+                            confirmButtonText: "OK",
+                            width: '400px',
+                            padding: '2rem',
+                            customClass: {
+                                confirmButton: 'btn btn-dark btn-sm px-4',
+                                title: 'fs-4',
+                                htmlContainer: 'fs-6'
+                            },
+                            buttonsStyling: false,
+                        });
+                        clearFields();
+                    },
+                    error: function(xhr) {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Save failed',
+                            text: (xhr.responseJSON && xhr.responseJSON.message) ?
+                                xhr.responseJSON.message :
+                                'Something went wrong. Please try again.'
+                        });
+                    },
+                    complete: function() {
+                        $('#save_brk_btn').prop('disabled', false);
+                    }
+                });
             });
         });
-
         $(document).on('click', '#save_sn_btn', function() {
             serialized_table_data = serialized_table_data.filter(r => r.row !== current_row_no);
             // Push in the fresh batch of serials for this row

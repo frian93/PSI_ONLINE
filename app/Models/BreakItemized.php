@@ -9,5 +9,9 @@ class BreakItemized extends Model
 {
     use HasFactory;
     protected $guarded = [];
-}
 
+    public function breakSerialized()
+    {
+        return $this->hasMany(BreakSerialized::class, 'break_id', 'break_id');
+    }
+}

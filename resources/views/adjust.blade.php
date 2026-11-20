@@ -179,9 +179,9 @@
                 <input type="text" class="form-control" id="remarks">
             </div>
             <!-- <div class="row-field">
-                                    <label for="address">Address:</label>
-                                    <input type="text" class="form-control" id="address">
-                                </div> -->
+                                                                            <label for="address">Address:</label>
+                                                                            <input type="text" class="form-control" id="address">
+                                                                        </div> -->
         </div>
 
         <!-- Column 3 -->
@@ -193,11 +193,31 @@
             </div>
             <div class="row-field">
                 <label for="coor">Approved By</label>
-                <input type="text" class="form-control" id="approved_by">
+                <select class="form-select" id="approved_by" name="approved_by">
+                    <option value="">Select Approver</option>
+
+                    @foreach ($approver as $approvers)
+                        <option value="{{ $approvers->id }}">
+                            {{ $approvers->name }}
+                        </option>
+                    @endforeach
+                </select>
+                {{-- <input type="text" class="form-control" id="approved_by"> --}}
+                {{-- <input type="text" class="form-control" id="approved_by_id"> --}}
             </div>
             <div class="row-field">
                 <label for="customerName">Released By</label>
-                <input type="text" class="form-control" id="released_by">
+                {{-- <input type="text" class="form-control" id="released_by"> --}}
+                <select class="form-select" id="released_by" name="released_by">
+                    <option value="">Select Released by</option>
+
+                    @foreach ($approver as $approvers)
+                        <option value="{{ $approvers->id }}">
+                            {{ $approvers->name }}
+                        </option>
+                    @endforeach
+                </select>
+
             </div>
 
         </div>
@@ -237,7 +257,8 @@
                     <td><input type="text" class="form-control form-control-sm border-0 d-free-guide" readonly></td>
                     <td><input type="number" class="form-control form-control-sm d-qty border-0"></td>
                     <td><input type="text" class="form-control form-control-sm border-0 d-srp" readonly></td>
-                    <td><button class="btn btn-outline-dark btn-sm serialized_btn" data-row_no="1">Serialized</button></td>
+                    <td><button class="btn btn-outline-dark btn-sm serialized_btn" data-row_no="1">Serialized</button>
+                    </td>
                 </tr>
             </tbody>
             <tfoot>
@@ -330,6 +351,7 @@
                 doc_ref: $('#doc_ref').val(),
                 remarks: $('#remarks').val(),
                 prepared_by: $('#prepared_by').val(),
+                prepared_by_id: $('#prepared_by_id').val(),
                 approved_by: $('#approved_by').val(),
                 released_by: $('#released_by').val(),
             };
@@ -626,9 +648,117 @@
 
         $(document).on('click', '#save_adj_btn', function() {
             var adjust_summary = getAdjustSummary();
-            var adjust_itemized = getItemRows();
+            var allRows = getItemRows();
             var adjust_serialized = serialized_table_data;
 
+            // ---- 1. Required summary fields ----
+            const requiredFields = [{
+                    id: '#tdate',
+                    key: 'date',
+                    label: 'Date'
+                },
+                {
+                    id: '#branch',
+                    key: 'branch',
+                    label: 'Branch'
+                },
+                {
+                    id: '#doc_id',
+                    key: 'doc_id',
+                    label: 'Doc ID'
+                },
+                {
+                    id: '#doc_ref',
+                    key: 'doc_ref',
+                    label: 'Doc Ref'
+                },
+                {
+                    id: '#prepared_by',
+                    key: 'prepared_by',
+                    label: 'Prepared By'
+                },
+                {
+                    id: '#approved_by',
+                    key: 'approved_by',
+                    label: 'Approved By'
+                },
+                {
+                    id: '#released_by',
+                    key: 'released_by',
+                    label: 'Released By'
+                },
+                // { id: '#doc_ref', key: 'doc_ref', label: 'Doc Ref' },   // uncomment to require
+                // { id: '#remarks', key: 'remarks', label: 'Remarks' },   // uncomment to require
+            ];
+
+            let missing = [];
+            requiredFields.forEach(function(f) {
+                let val = $.trim(adjust_summary[f.key] || '');
+                if (val === '') {
+                    missing.push(f);
+                    $(f.id).addClass('is-invalid');
+                } else {
+                    $(f.id).removeClass('is-invalid');
+                }
+            });
+
+            if (missing.length > 0) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Incomplete details',
+                    html: 'Please complete the following before saving:<br><br><b>' +
+                        missing.map(f => f.label).join('<br>') + '</b>'
+                }).then(function() {
+                    $(missing[0].id).focus();
+                });
+                return;
+            }
+
+            // ---- 2. Item rows: ignore fully blank rows, block incomplete ones ----
+            let adjust_itemized = [];
+            let incompleteLines = [];
+
+            allRows.forEach(function(r) {
+                let isBlank = r.mcode === '' && r.qty === '';
+                if (isBlank) {
+                    return; // skip empty row
+                }
+
+                let qtyValid = r.qty !== '' && !isNaN(Number(r.qty)) && Number(r.qty) !== 0;
+                if (r.mcode === '' || !qtyValid) {
+                    incompleteLines.push(r.line);
+                    return;
+                }
+
+                adjust_itemized.push({
+                    mcode: r.mcode,
+                    model_name: r.model_name,
+                    free_guide: r.free_guide,
+                    qty: r.qty,
+                    srp: r.srp,
+                });
+            });
+
+            if (incompleteLines.length > 0) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Incomplete items',
+                    html: 'Each item needs an MCode and a valid quantity (not blank or 0).<br><br>' +
+                        'Check row(s): <b>' + incompleteLines.join(', ') + '</b>'
+                });
+                return;
+            }
+
+            if (adjust_itemized.length === 0) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Nothing to save',
+                    text: 'Please add at least one item with a quantity.'
+                });
+                return;
+            }
+
+            // ---- 3. Confirm and save ----
             Swal.fire({
                 title: "Are you sure?",
                 text: "Press 'Yes' to proceed",
@@ -649,38 +779,58 @@
                 },
                 buttonsStyling: false,
             }).then((result) => {
-                if (result.isConfirmed) {
-                    $.ajax({
-                        url: "{{ route('save_adjust_data') }}",
-                        type: "POST",
-                        data: {
-                            _token: "{{ csrf_token() }}",
-                            adjust_summary: adjust_summary,
-                            adjust_itemized: adjust_itemized,
-                            adjust_serialized: adjust_serialized,
-                        },
-                        success: function(response) {
-                            Swal.fire({
-                                title: "Success",
-                                text: "Adjust request created",
-                                icon: "success",
-                                confirmButtonText: "OK",
-                                width: '400px',
-                                padding: '2rem',
-                                customClass: {
-                                    confirmButton: 'btn btn-dark btn-sm px-4',
-                                    title: 'fs-4',
-                                    htmlContainer: 'fs-6'
-                                },
-                                buttonsStyling: false,
-                            });
-                            clearFields();
-                        }
-                    });
-
-
+                if (!result.isConfirmed) {
+                    return;
                 }
+
+                $('#save_adj_btn').prop('disabled', true);
+
+                $.ajax({
+                    url: "{{ route('save_adjust_data') }}",
+                    type: "POST",
+                    data: {
+                        _token: "{{ csrf_token() }}",
+                        adjust_summary: adjust_summary,
+                        adjust_itemized: adjust_itemized,
+                        adjust_serialized: adjust_serialized,
+                    },
+                    success: function(response) {
+                        Swal.fire({
+                            title: "Success",
+                            text: "Adjust request created",
+                            icon: "success",
+                            confirmButtonText: "OK",
+                            width: '400px',
+                            padding: '2rem',
+                            customClass: {
+                                confirmButton: 'btn btn-dark btn-sm px-4',
+                                title: 'fs-4',
+                                htmlContainer: 'fs-6'
+                            },
+                            buttonsStyling: false,
+                        });
+                        clearFields();
+                    },
+                    error: function(xhr) {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Save failed',
+                            text: (xhr.responseJSON && xhr.responseJSON.message) ?
+                                xhr.responseJSON.message :
+                                'Something went wrong. Please try again.'
+                        });
+                    },
+                    complete: function() {
+                        $('#save_adj_btn').prop('disabled', false);
+                    }
+                });
             });
+        });
+
+        $(document).on('input change', '#tdate, #branch, #doc_id, #prepared_by, #approved_by, #released_by', function() {
+            if ($.trim($(this).val() || '') !== '') {
+                $(this).removeClass('is-invalid');
+            }
         });
 
         $(document).on('click', '#save_sn_btn', function() {
