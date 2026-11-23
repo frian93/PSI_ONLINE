@@ -174,6 +174,40 @@ class PSIController extends Controller
         }
         // dd($breakSummaries);
 
+        $sortSources = [
+            'RYLM' => $moves,
+            'RMTD' => $moves,
+            'SYLM' => $sales,
+            'SMTD' => $sales,
+            'AYLM' => $adjusts,
+            'AMTD' => $adjusts,
+            'BYLM' => $breaks,
+            'BMTD' => $breaks,
+            // 'BOY' => $boy,  'XRYLM' => $xr,  ... add new ones here
+        ];
+
+        $bs = $request->input('branch_sort');
+        if ($bs) {
+            $group  = $bs['group'] ?? null;
+            $sub    = $bs['sub'] ?? null;
+            $dir    = strtolower($bs['dir'] ?? 'asc') === 'desc' ? 'desc' : 'asc';
+            $source = $sortSources[$sub] ?? [];
+
+            $cases = '';
+            $bindings = [];
+            foreach ($source as $code => $byBranch) {
+                if (isset($byBranch[$group])) {
+                    $cases .= ' WHEN ? THEN ' . (float) $byBranch[$group];
+                    $bindings[] = $code;
+                }
+            }
+
+            if ($cases !== '') {
+                $query->orderByRaw("CASE TRIM(prod_c){$cases} ELSE 0 END {$dir}", $bindings)
+                    ->orderBy('id');
+            }
+        }
+
         return DataTables::of($query)
             ->setTotalRecords($total)
             ->addColumn('moves',   fn($row) => (object) ($moves[trim($row->prod_c)] ?? []))
