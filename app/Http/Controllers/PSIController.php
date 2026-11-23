@@ -85,6 +85,28 @@ class PSIController extends Controller
             'pi_byear',
             'pi_yqa',
             'pi_uq',
+
+            // ---- new columns ----
+            'prod_d',
+            'bundled',
+            'sku1',
+            'sku1q',
+            'sku2',
+            'sku2q',
+            'sku3',
+            'sku3q',
+            'sku4',
+            'sku4q',
+            'sku5',
+            'sku5q',
+            'sku6',
+            'sku6q',
+            'v_item_d',
+            'p_vendorc',
+            'prn_ctrl',
+            'prn_ctrla',
+            'pc_wb',
+            'pc_wc',
         ]);
 
         $total = cache()->remember('psi_report_total', 300, fn() => DB::table('billp_tmp')->count());

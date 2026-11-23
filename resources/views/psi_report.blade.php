@@ -114,10 +114,10 @@
         }
 
         /*
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                .select2-container .select2-dropdown {
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    left: auto !important;
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    right: 0 !important;
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                } */
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            .select2-container .select2-dropdown {
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                left: auto !important;
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                right: 0 !important;
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            } */
 
         .select2-container--default .select2-search--dropdown .select2-search__field {
             border: 1px solid #ced4da;
@@ -183,6 +183,16 @@
                     @foreach ($groups as $g)
                         <th colspan="{{ count($subCols) }}" class="text-center bg-light">{{ $g }}</th>
                     @endforeach
+
+                    @foreach (['PROD_D', 'BUNDLE', 'PURCH_FREE', 'SKU1', 'Q1', 'SKU2', 'Q2', 'SKU3', 'Q3', 'SKU4', 'Q4', 'SKU5', 'Q5', 'SKU6', 'Q6'] as $h)
+                        <th rowspan="2" class="align-middle">{{ $h }}</th>
+                    @endforeach
+
+                    <th colspan="2" class="text-center bg-light">OBF</th>
+
+                    @foreach (['Borrow', 'Gift', 'Asset', 'V_ITEM_D', 'VENDOR', 'AveSE', 'AveCH', 'PC1', 'PC2', 'NEW', 'WA', 'WB', 'WC'] as $h)
+                        <th rowspan="2" class="align-middle">{{ $h }}</th>
+                    @endforeach
                 </tr>
                 <tr>
                     @foreach ($groups as $g)
@@ -190,6 +200,10 @@
                             <th class="text-center">{{ $s }}</th>
                         @endforeach
                     @endforeach
+
+                    {{-- under OBF --}}
+                    <th class="text-center">OUT</th>
+                    <th class="text-center">IN</th>
                 </tr>
             </thead>
             <tbody></tbody>
@@ -215,13 +229,13 @@
 
             const groups = @json($groups);
             const subs = @json($subCols);
-            const xrCols = ['XRYLM', 'XRMTD'];
             const rCols = ['RYLM', 'RMTD'];
             const sCols = ['SYLM', 'SMTD'];
             const aCols = ['AYLM', 'AMTD'];
             const bCols = ['BYLM', 'BMTD'];
             const realCols = 22;
 
+            // ---- 1. The 22 fixed columns ----
             let columns = [{
                     data: 'prod_c'
                 }, // CODE
@@ -320,12 +334,11 @@
                 }, // AFF_LY
             ];
 
-            // Branch columns: TOTAL, WH1, open branches x 20 sub-columns.
-            // Only XRYLM / XRMTD are filled, from the received transfer stocks.
+            // ---- 2. Branch columns: TOTAL + open branches x 20 sub-columns ----
+            // R = transfers, S = sales, A = adjustments, B = breaks
             groups.forEach(function(g) {
                 subs.forEach(function(s) {
                     columns.push({
-                        // data: 'moves',
                         data: null,
                         className: 'text-end',
                         orderable: true,
@@ -339,7 +352,6 @@
                                 undefined) {
                                 return num(row.sales[g]);
                             }
-
                             if (aCols.includes(s) && row.adjusts && row.adjusts[g] !==
                                 undefined) {
                                 return num(row.adjusts[g]);
@@ -354,6 +366,60 @@
                 });
             });
 
+            // ---- 3. Extra columns AFTER the branches (same order as the Excel) ----
+            const text = (data) => ({
+                data: data,
+                orderable: false,
+                searchable: false
+            });
+            const qty = (data) => ({
+                data: data,
+                orderable: false,
+                searchable: false,
+                className: 'text-end',
+                render: num
+            });
+            const blank = () => ({
+                data: null,
+                defaultContent: '',
+                orderable: false,
+                searchable: false
+            });
+            const mon = (data) => ({
+                data: data,
+                orderable: false,
+                searchable: false,
+                className: 'text-end',
+                render: money
+            });
+
+            columns.push(
+                text('prod_d'), // PROD_D
+                text('bundled'), // BUNDLE
+                text('free'), // PURCH_FREE
+                text('sku1'), qty('sku1q'),
+                text('sku2'), qty('sku2q'),
+                text('sku3'), qty('sku3q'),
+                text('sku4'), qty('sku4q'),
+                text('sku5'), qty('sku5q'),
+                text('sku6'), qty('sku6q'),
+                blank(), blank(), // OBF - OUT, IN
+                blank(), // Borrow
+                blank(), // Gift
+                blank(), // Asset
+                text('v_item_d'), // V_ITEM_D
+                text('p_vendorc'), // VENDOR
+                blank(), // AveSE
+                blank(), // AveCH
+                text('prn_ctrl'), // PC1
+                text('prn_ctrla'), // PC2
+                blank(), // NEW
+                mon('pc_wa'), // WA
+                mon('pc_wb'), // WB
+                mon('pc_wc') // WC
+            );
+
+            // ---- 4. The table ----
             $('#psi_report_tbl').DataTable({
                 processing: true,
                 serverSide: true,
@@ -376,7 +442,7 @@
                             d.order = [];
                         }
 
-                        // don't send the branch columns to the server
+                        // only send the 22 real columns to the server (keeps the URL short)
                         d.columns = d.columns.slice(0, realCols);
                     }
                 },
