@@ -114,10 +114,10 @@
         }
 
         /*
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            .select2-container .select2-dropdown {
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                left: auto !important;
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                right: 0 !important;
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            } */
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    .select2-container .select2-dropdown {
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        left: auto !important;
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        right: 0 !important;
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    } */
 
         .select2-container--default .select2-search--dropdown .select2-search__field {
             border: 1px solid #ced4da;
@@ -593,6 +593,6 @@
         });
     </script> --}}
 
-
-
 @endsection
+
+
