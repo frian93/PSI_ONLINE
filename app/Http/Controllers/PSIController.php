@@ -222,8 +222,8 @@ class PSIController extends Controller
                 continue;
             }
             $column = $period === 'YLM' ? 'SYLM' : 'SMTD';
-            $sales[$column][$code][$branch] = ($sales[$column][$code][$branch] ?? 0) - $qty;
-            $sales[$column][$code]['TOTAL'] = ($sales[$column][$code]['TOTAL'] ?? 0) - $qty;
+            $sales[$column][$code][$branch] = ($sales[$column][$code][$branch] ?? 0) + $qty;
+            $sales[$column][$code]['TOTAL'] = ($sales[$column][$code]['TOTAL'] ?? 0) + $qty;
         }
 
         // Adjustments per mcode per branch -> AYLM / AMTD (qty is already + or -)
