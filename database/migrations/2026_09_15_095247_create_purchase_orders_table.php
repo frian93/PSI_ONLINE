@@ -32,6 +32,8 @@ return new class extends Migration
             $table->integer('rcvg_eb')->nullable();
             $table->integer('back')->nullable();
             $table->integer('ufob_orig')->nullable();
+            $table->integer('status')->default(1);
+            $table->string('po_under')->nullable();
             $table->timestamps();
         });
     }

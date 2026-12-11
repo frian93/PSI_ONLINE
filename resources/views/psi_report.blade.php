@@ -230,6 +230,7 @@
             const groups = @json($groups);
             const subs = @json($subCols);
             const rCols = ['RYLM', 'RMTD'];
+            const xCols = ['XRYLM', 'XRMTD'];
             const sCols = ['SYLM', 'SMTD'];
             const aCols = ['AYLM', 'AMTD'];
             const bCols = ['BYLM', 'BMTD'];
@@ -344,21 +345,24 @@
                         orderable: true,
                         searchable: false,
                         render: function(data, type, row) {
-                            if (rCols.includes(s) && row.moves && row.moves[g] !==
+                            if (rCols.includes(s) && row.moves && row.moves[s] && row.moves[s][g] !==
                                 undefined) {
-                                return num(row.moves[g]);
+                                return num(row.moves[s][g]);
                             }
-                            if (sCols.includes(s) && row.sales && row.sales[g] !==
-                                undefined) {
-                                return num(row.sales[g]);
+                            if (xCols.includes(s) && row.pob_received && row.pob_received[s] && row.pob_received[s][g] !== undefined) {
+                                return num(row.pob_received[s][g]);
                             }
-                            if (aCols.includes(s) && row.adjusts && row.adjusts[g] !==
+                            if (sCols.includes(s) && row.sales && row.sales[s] && row.sales[s][g] !==
                                 undefined) {
-                                return num(row.adjusts[g]);
+                                return num(row.sales[s][g]);
                             }
-                            if (bCols.includes(s) && row.breaks && row.breaks[g] !==
+                            if (aCols.includes(s) && row.adjusts && row.adjusts[s] && row.adjusts[s][g] !==
                                 undefined) {
-                                return num(row.breaks[g]);
+                                return num(row.adjusts[s][g]);
+                            }
+                            if (bCols.includes(s) && row.breaks && row.breaks[s] && row.breaks[s][g] !==
+                                undefined) {
+                                return num(row.breaks[s][g]);
                             }
                             return '';
                         }

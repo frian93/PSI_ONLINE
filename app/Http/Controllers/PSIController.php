@@ -7,6 +7,7 @@ use App\Models\Branches;
 use App\Models\BreakItemized;
 use App\Models\BreakSummary;
 use App\Models\DSCRRItemized;
+use App\Models\DSCRRTransaction;
 use App\Models\TransferStockSummary;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -111,10 +112,63 @@ class PSIController extends Controller
 
         $total = cache()->remember('psi_report_total', 300, fn() => DB::table('billp_tmp')->count());
 
-        $moves   = [];
-        $sales   = [];
-        $adjusts = [];
-        $breaks  = [];
+        $moves   = ['RYLM' => [], 'RMTD' => []];
+        $sales   = ['SYLM' => [], 'SMTD' => []];
+        $adjusts = ['AYLM' => [], 'AMTD' => []];
+        $breaks  = ['BYLM' => [], 'BMTD' => []];
+        $pobReceived = [];
+
+        // Use the same calendar periods for every dated transaction source.
+        $today = now('Asia/Manila');
+        $yearStart = $today->copy()->startOfYear();
+        $lastMonthEnd = $today->copy()->startOfMonth()->subSecond();
+        $monthStart = $today->copy()->startOfMonth();
+        $periodFor = static function ($date) use ($yearStart, $lastMonthEnd, $monthStart, $today) {
+            if (!$date) {
+                return null;
+            }
+
+            $date = \Carbon\Carbon::parse($date, 'Asia/Manila');
+            if ($date->betweenIncluded($yearStart, $lastMonthEnd)) {
+                return 'YLM';
+            }
+            if ($date->betweenIncluded($monthStart, $today)) {
+                return 'MTD';
+            }
+
+            return null;
+        };
+
+        // POB receipts by mcode and destination branch. XRYLM is year-to-date
+        // through the end of last month; XRMTD is month-to-date.
+        $yearToLastMonthEnd = $today->copy()->startOfMonth()->subDay();
+        $pobReceipts = DB::table('purchase_order_receipt_items as items')
+            ->join('purchase_order_receipts as receipts', 'receipts.id', '=', 'items.receipt_id')
+            ->whereNotNull('items.mcode')
+            ->where(function ($query) use ($today, $yearToLastMonthEnd) {
+                $query->whereBetween('receipts.receipt_date', [$today->copy()->startOfYear()->toDateString(), $yearToLastMonthEnd->toDateString()])
+                    ->orWhereBetween('receipts.receipt_date', [$today->copy()->startOfMonth()->toDateString(), $today->toDateString()]);
+            })
+            ->selectRaw('TRIM(items.mcode) as mcode, receipts.branch, receipts.receipt_date, SUM(items.received_qty) as received_qty')
+            ->groupBy('items.mcode', 'receipts.branch', 'receipts.receipt_date')
+            ->get();
+
+        foreach ($pobReceipts as $receipt) {
+            $code = trim($receipt->mcode);
+            $branch = trim($receipt->branch);
+            if ($code === '' || $branch === '') {
+                continue;
+            }
+
+            $date = $receipt->receipt_date;
+            if ($date >= $today->copy()->startOfYear()->toDateString() && $date <= $yearToLastMonthEnd->toDateString()) {
+                $pobReceived['XRYLM'][$code][$branch] = ($pobReceived['XRYLM'][$code][$branch] ?? 0) + (float) $receipt->received_qty;
+                $pobReceived['XRYLM'][$code]['TOTAL'] = ($pobReceived['XRYLM'][$code]['TOTAL'] ?? 0) + (float) $receipt->received_qty;
+            } elseif ($date >= $today->copy()->startOfMonth()->toDateString() && $date <= $today->toDateString()) {
+                $pobReceived['XRMTD'][$code][$branch] = ($pobReceived['XRMTD'][$code][$branch] ?? 0) + (float) $receipt->received_qty;
+                $pobReceived['XRMTD'][$code]['TOTAL'] = ($pobReceived['XRMTD'][$code]['TOTAL'] ?? 0) + (float) $receipt->received_qty;
+            }
+        }
 
         // Net received qty per mcode per branch: +received to ship_to, -qty from ship_from
         //!TS
@@ -132,17 +186,28 @@ class PSIController extends Controller
                 $received_qty = (float) $item->received_qty;
                 $qty          = (float) $item->qty;
 
-                $moves[$code][$ts->ship_to]   = ($moves[$code][$ts->ship_to]   ?? 0) + $received_qty;
-                $moves[$code][$ts->ship_from] = ($moves[$code][$ts->ship_from] ?? 0) - $qty;
+                $period = $periodFor($ts->receiver_date_process ?? $ts->date_process);
+                if (!$period) {
+                    continue;
+                }
+                $column = $period === 'YLM' ? 'RYLM' : 'RMTD';
+
+                $moves[$column][$code][$ts->ship_to] = ($moves[$column][$code][$ts->ship_to] ?? 0) + $received_qty;
+                $moves[$column][$code][$ts->ship_from] = ($moves[$column][$code][$ts->ship_from] ?? 0) - $qty;
 
                 // TOTAL = sum of all branches = received in minus sent out
-                $moves[$code]['TOTAL'] = ($moves[$code]['TOTAL'] ?? 0) + $received_qty - $qty;
+                $moves[$column][$code]['TOTAL'] = ($moves[$column][$code]['TOTAL'] ?? 0) + $received_qty - $qty;
             }
         }
 
         // Sales (DSC) per mcode per branch -> SYLM / SMTD
         //!DSC
         $dscItemized = DSCRRItemized::with('dscBranchName')->where('status', '1')->get();
+        $dscDates = DSCRRTransaction::query()
+            ->select('doc_no', DB::raw('MIN(transaction_date) as transaction_date'))
+            ->whereNotNull('transaction_date')
+            ->groupBy('doc_no')
+            ->pluck('transaction_date', 'doc_no');
         foreach ($dscItemized as $dsc) {
             $code   = trim($dsc->mcode);
             $branch = $dsc->dscBranchName->branch_name ?? null;
@@ -152,8 +217,13 @@ class PSIController extends Controller
                 continue;
             }
 
-            $sales[$code][$branch] = ($sales[$code][$branch] ?? 0) - $qty;
-            $sales[$code]['TOTAL'] = ($sales[$code]['TOTAL'] ?? 0) - $qty;
+            $period = $periodFor($dscDates[$dsc->doc_no] ?? null);
+            if (!$period) {
+                continue;
+            }
+            $column = $period === 'YLM' ? 'SYLM' : 'SMTD';
+            $sales[$column][$code][$branch] = ($sales[$column][$code][$branch] ?? 0) - $qty;
+            $sales[$column][$code]['TOTAL'] = ($sales[$column][$code]['TOTAL'] ?? 0) - $qty;
         }
 
         // Adjustments per mcode per branch -> AYLM / AMTD (qty is already + or -)
@@ -164,6 +234,11 @@ class PSIController extends Controller
 
         foreach ($adjustSummaries as $adj) {
             $branch = $adj->branch;
+            $period = $periodFor($adj->transaction_date);
+            if (!$period) {
+                continue;
+            }
+            $column = $period === 'YLM' ? 'AYLM' : 'AMTD';
 
             foreach ($adj->adjustItemized as $item) {
                 if ($item->status != '1') {
@@ -172,8 +247,8 @@ class PSIController extends Controller
                 $code = trim($item->mcode);
                 $qty  = (float) $item->qty;
 
-                $adjusts[$code][$branch] = ($adjusts[$code][$branch] ?? 0) + $qty;
-                $adjusts[$code]['TOTAL'] = ($adjusts[$code]['TOTAL'] ?? 0) + $qty;
+                $adjusts[$column][$code][$branch] = ($adjusts[$column][$code][$branch] ?? 0) + $qty;
+                $adjusts[$column][$code]['TOTAL'] = ($adjusts[$column][$code]['TOTAL'] ?? 0) + $qty;
             }
         }
 
@@ -185,27 +260,33 @@ class PSIController extends Controller
 
         foreach ($breakSummaries as $brk) {
             $branch = $brk->branch;
+            $period = $periodFor($brk->transaction_date);
+            if (!$period) {
+                continue;
+            }
+            $column = $period === 'YLM' ? 'BYLM' : 'BMTD';
 
             foreach ($brk->breakItemized as $item) {
                 $code = trim($item->mcode);
                 $qty  = (float) $item->qty;
 
-                $breaks[$code][$branch] = ($breaks[$code][$branch] ?? 0) + $qty;
-                $breaks[$code]['TOTAL'] = ($breaks[$code]['TOTAL'] ?? 0) + $qty;
+                $breaks[$column][$code][$branch] = ($breaks[$column][$code][$branch] ?? 0) + $qty;
+                $breaks[$column][$code]['TOTAL'] = ($breaks[$column][$code]['TOTAL'] ?? 0) + $qty;
             }
         }
         // dd($breakSummaries);
 
         $sortSources = [
-            'RYLM' => $moves,
-            'RMTD' => $moves,
-            'SYLM' => $sales,
-            'SMTD' => $sales,
-            'AYLM' => $adjusts,
-            'AMTD' => $adjusts,
-            'BYLM' => $breaks,
-            'BMTD' => $breaks,
-            // 'BOY' => $boy,  'XRYLM' => $xr,  ... add new ones here
+            'RYLM' => $moves['RYLM'],
+            'RMTD' => $moves['RMTD'],
+            'SYLM' => $sales['SYLM'],
+            'SMTD' => $sales['SMTD'],
+            'AYLM' => $adjusts['AYLM'],
+            'AMTD' => $adjusts['AMTD'],
+            'BYLM' => $breaks['BYLM'],
+            'BMTD' => $breaks['BMTD'],
+            'XRYLM' => $pobReceived['XRYLM'] ?? [],
+            'XRMTD' => $pobReceived['XRMTD'] ?? [],
         ];
 
         $bs = $request->input('branch_sort');
@@ -232,10 +313,26 @@ class PSIController extends Controller
 
         return DataTables::of($query)
             ->setTotalRecords($total)
-            ->addColumn('moves',   fn($row) => (object) ($moves[trim($row->prod_c)] ?? []))
-            ->addColumn('sales',   fn($row) => (object) ($sales[trim($row->prod_c)] ?? []))
-            ->addColumn('adjusts', fn($row) => (object) ($adjusts[trim($row->prod_c)] ?? []))
-            ->addColumn('breaks',  fn($row) => (object) ($breaks[trim($row->prod_c)] ?? []))
+            ->addColumn('moves', fn($row) => (object) [
+                'RYLM' => (object) ($moves['RYLM'][trim($row->prod_c)] ?? []),
+                'RMTD' => (object) ($moves['RMTD'][trim($row->prod_c)] ?? []),
+            ])
+            ->addColumn('sales', fn($row) => (object) [
+                'SYLM' => (object) ($sales['SYLM'][trim($row->prod_c)] ?? []),
+                'SMTD' => (object) ($sales['SMTD'][trim($row->prod_c)] ?? []),
+            ])
+            ->addColumn('adjusts', fn($row) => (object) [
+                'AYLM' => (object) ($adjusts['AYLM'][trim($row->prod_c)] ?? []),
+                'AMTD' => (object) ($adjusts['AMTD'][trim($row->prod_c)] ?? []),
+            ])
+            ->addColumn('breaks', fn($row) => (object) [
+                'BYLM' => (object) ($breaks['BYLM'][trim($row->prod_c)] ?? []),
+                'BMTD' => (object) ($breaks['BMTD'][trim($row->prod_c)] ?? []),
+            ])
+            ->addColumn('pob_received', fn($row) => (object) [
+                'XRYLM' => (object) ($pobReceived['XRYLM'][trim($row->prod_c)] ?? []),
+                'XRMTD' => (object) ($pobReceived['XRMTD'][trim($row->prod_c)] ?? []),
+            ])
             ->filter(function ($q) use ($request) {
                 $kw = trim($request->input('search.value', ''));
                 if ($kw !== '') {
@@ -247,7 +344,7 @@ class PSIController extends Controller
                     });
                 }
             }, true)
-            ->rawColumns(['moves', 'sales', 'adjusts', 'breaks'])
+            ->rawColumns(['moves', 'sales', 'adjusts', 'breaks', 'pob_received'])
             ->make(true);
     }
 

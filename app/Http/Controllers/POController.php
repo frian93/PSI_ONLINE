@@ -2,9 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\PurchaseOrder;
-use App\Models\PurchaseOrders;
+use App\Models\Branches;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
 class POController extends Controller
@@ -12,7 +13,9 @@ class POController extends Controller
     //
     public function show_po_page()
     {
-        return view('lists.purchase_order');
+        return view('lists.purchase_order', [
+            'branches' => Branches::where('status', 'Open')->orderBy('branch_name')->get(['branch_name', 'branch_desc']),
+        ]);
     }
 
     public function upload_po_file(Request $request)
@@ -20,14 +23,6 @@ class POController extends Controller
         $request->validate([
             'po_file' => 'required|file|mimes:xlsx,xls,csv|max:10240',
         ]);
-
-        $file = $request->file('po_file');
-
-
-        $spreadsheet = IOFactory::load($file->getPathname());
-        $sheet = $spreadsheet->getSheet(0); // <-- index-based, not getSheetByName
-
-        $lastRow = $sheet->getHighestRow();
 
         $columnMap = [
             'A' => 'des',
@@ -51,32 +46,74 @@ class POController extends Controller
             'T' => 'ufob_orig'
         ];
 
-        $po_values = [];
+        try {
+            $spreadsheet = IOFactory::load($request->file('po_file')->getPathname());
+            $sheetCounts = [];
 
-        for ($row = 2; $row <= $lastRow; $row++) {
-            $rowData = [];
+            DB::transaction(function () use ($spreadsheet, $columnMap, &$sheetCounts) {
+                $rows = [];
 
-            foreach ($columnMap as $col => $field) {
-                $value = $sheet->getCell($col . $row)->getCalculatedValue();
+                foreach ($spreadsheet->getWorksheetIterator() as $sheet) {
+                    $sheetName = trim($sheet->getTitle());
+                    $sheetRows = 0;
 
-                if ($field === 'po_date' && !empty($value)) {
-                    $value = \Carbon\Carbon::parse($value)->format('Y-m-d');
+                    for ($row = 2, $lastRow = $sheet->getHighestDataRow(); $row <= $lastRow; $row++) {
+                        $rowData = [];
+
+                        foreach ($columnMap as $column => $field) {
+                            $cell = $sheet->getCell($column . $row);
+                            $value = $cell->getCalculatedValue();
+
+                            if ($field === 'po_date' && $value !== null && $value !== '') {
+                                if (ExcelDate::isDateTime($cell) && is_numeric($value)) {
+                                    $value = ExcelDate::excelToDateTimeObject($value)->format('Y-m-d');
+                                } else {
+                                    try {
+                                        $value = \Carbon\Carbon::parse($value)->format('Y-m-d');
+                                    } catch (\Throwable $exception) {
+                                        // Keep the original cell value if it cannot be parsed as a date.
+                                    }
+                                }
+                            }
+
+                            $rowData[$field] = $value === '' ? null : $value;
+                        }
+
+                        if (!array_filter($rowData, fn ($value) => $value !== null && $value !== '')) {
+                            continue;
+                        }
+
+                        $rowData['po_under'] = $sheetName;
+                        $rowData['created_at'] = now();
+                        $rowData['updated_at'] = now();
+                        $rows[] = $rowData;
+                        $sheetRows++;
+
+                        if (count($rows) >= 500) {
+                            DB::table('purchase_orders')->insert($rows);
+                            $rows = [];
+                        }
+                    }
+
+                    $sheetCounts[$sheetName] = $sheetRows;
                 }
 
-                $rowData[$field] = $value;
-            }
+                if ($rows !== []) {
+                    DB::table('purchase_orders')->insert($rows);
+                }
+            });
 
-            if (empty(array_filter($rowData))) {
-                continue;
-            }
+            return response()->json([
+                'message' => 'PO workbook imported successfully.',
+                'total' => array_sum($sheetCounts),
+                'sheets' => $sheetCounts,
+            ]);
+        } catch (\Throwable $exception) {
+            report($exception);
 
-            $rowData['created_at'] = now();
-            $rowData['updated_at'] = now();
-
-            $po_values[] = $rowData;
+            return response()->json([
+                'message' => 'The PO workbook could not be imported. Check that it uses the expected layout.',
+            ], 422);
         }
-
-        // Insert in batches of 500 rows instead of all at once
-        PurchaseOrder::insert($po_values);
     }
 }

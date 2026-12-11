@@ -134,11 +134,13 @@
                         <a href="{{ route('dscrrMonitoringPage') }}" class="nav-link"><i
                                 class="bi bi-table"></i><span class="link-text">DSCRR Monitoring</span></a>
                     </li>
-
-
                     <li class="nav-item">
                         <a href="{{ route('psi_report') }}" class="nav-link"><i class="bi bi-table"></i><span
                                 class="link-text">PSI Report</span></a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ route('pob') }}" class="nav-link"><i class="bi bi-table"></i><span
+                                class="link-text">POB Report</span></a>
                     </li>
 
                     <!-- <li class="nav-item">

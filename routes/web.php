@@ -13,6 +13,7 @@ use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\MailController;
 use App\Http\Controllers\PickingController;
 use App\Http\Controllers\POController;
+use App\Http\Controllers\POBController;
 use App\Http\Controllers\PriceListController;
 use App\Http\Controllers\PSIController;
 use App\Http\Controllers\ReleasingController;
@@ -145,6 +146,11 @@ Route::post('/get_po_data', [ArrivalController::class, 'get_po_data'])->name('ge
 // Route::post('/psiReport', [PSIController::class, 'psiReport'])->name('psiReport');
 Route::get('/psi-report', [PSIController::class, 'index'])->name('psi_report');
 Route::get('/psi-report/data', [PSIController::class, 'data'])->name('psi_report_data');
+
+Route::get('/pob', [POBController::class, 'index'])->name('pob');
+Route::post('/pob/upload', [POBController::class, 'upload'])->name('pob.upload');
+Route::post('/pob/receive', [POBController::class, 'receive'])->name('pob.receive');
+Route::get('/pob/data', [POBController::class, 'data'])->name('pob.data');
 
 
 Route::get('/test', [PSIController::class, 'test'])->name('test');
