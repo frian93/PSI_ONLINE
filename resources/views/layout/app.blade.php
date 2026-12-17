@@ -14,7 +14,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="icon" href="{{ asset('images\psi_icon.ico') }}">
     <title>Online PSI</title>
-    <div hidden>credit: Ronie Cardoza | Frian Aragon</div>
+    <div hidden>credit: Ronie Cardoza | Frian Aragon | Alijah Mazo</div>
     <style>
         :root {
             --sidebar-width: 220px;

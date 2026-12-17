@@ -171,6 +171,9 @@
 @section('content')
     <div class="d-flex justify-content-between align-items-center mb-2">
         <b class="mb-0">PSI Report Monitoring</b>
+        <button type="button" class="btn btn-success btn-sm" id="export_psi_excel">
+            <i class="bi bi-file-earmark-spreadsheet"></i> Export to Excel
+        </button>
     </div>
     <div class="table-responsive">
         <table class="table table-bordered table-sm" id="psi_report_tbl" style="width:100%; font-size:0.8rem;">
@@ -423,8 +426,22 @@
                 mon('pc_wc') // WC
             );
 
+            // Show missing values as zero throughout the report grid.
+            columns = columns.map(function(column) {
+                const render = column.render;
+                column.defaultContent = '0';
+                column.render = function(data, type, row, meta) {
+                    const value = render ? render(data, type, row, meta) : data;
+                    if (type === 'display' && (value === null || value === undefined || value === '')) {
+                        return '0';
+                    }
+                    return value;
+                };
+                return column;
+            });
+
             // ---- 4. The table ----
-            $('#psi_report_tbl').DataTable({
+            const table = $('#psi_report_tbl').DataTable({
                 processing: true,
                 serverSide: true,
                 scrollX: true,
@@ -451,6 +468,12 @@
                     }
                 },
                 columns: columns
+            });
+
+            $('#export_psi_excel').on('click', function() {
+                const url = new URL("{{ route('psi_report_export') }}", window.location.origin);
+                url.searchParams.set('search', table.search());
+                window.location.assign(url.toString());
             });
         });
     </script>
