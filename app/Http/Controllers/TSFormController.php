@@ -34,8 +34,12 @@ class TSFormController extends Controller
     //
     public function show_tsform()
     {
-        $rs_no = RS_Summary::select('rs_no')->where('rs_status', 'For TS')
-            ->where('coor', Auth::id())->get();
+        $rs_no = RS_Summary::select('rs_no')
+            ->where('status', '1')
+            ->whereIn('rs_status', ['For TS'])
+            ->where('coor', Auth::id())
+            ->orderByDesc('rs_no')
+            ->get();
         $warehouse_emp = User::where('status', '1')
             ->where('role', '4')
             ->get();
@@ -45,6 +49,8 @@ class TSFormController extends Controller
         // return view('ts_form', [
         //     'rs_no' => $rs_no,
         // ]);
+
+        // dd($rs_no);
 
 
         return view('ts_form', compact(['rs_no', 'warehouse_emp', 'emp']));
@@ -59,9 +65,26 @@ class TSFormController extends Controller
 
     public function get_rs_data(Request $request)
     {
-        $rs_no = $request->rs_no;
-        $rs_summary = RS_Summary::where('rs_no', $rs_no)->first();
-        $rs_itemized = RS_Itemized::where('rs_no', $rs_no)->get();
+        $validated = $request->validate([
+            'rs_no' => 'required|integer|exists:rs_summary,rs_no',
+        ]);
+        $rs_no = $validated['rs_no'];
+        $rs_summary = RS_Summary::where('rs_no', $rs_no)
+            ->where('status', '1')
+            ->where('rs_status', 'For TS')
+            ->where('coor', Auth::id())
+            ->first();
+
+        if (!$rs_summary) {
+            return response()->json([
+                'message' => 'This RS is not available for TS processing.',
+            ], 404);
+        }
+
+        $rs_itemized = RS_Itemized::where('rs_no', $rs_no)
+            ->where('status', '1')
+            ->orderBy('id')
+            ->get();
 
         // dd($rs_summary->id);
         // $prep_id = $rs_summary->prepared_by;
@@ -79,18 +102,22 @@ class TSFormController extends Controller
             ->where('id', Auth::id())
             ->first();
 
-        $approver_id = ApproverProcess::where('status', '1')
+        $approver = ApproverProcess::where('status', '1')
             ->where('approver_status', 'approved')
             ->where('request_id', $rs_summary->id)
-            ->where('request_type', 'TS')->first();
+            ->where('request_type', $rs_summary->rs_type)
+            ->orderByRaw('CAST(approver_sequence AS UNSIGNED) DESC')
+            ->first();
 
-        $approver_details = User::where('id', $approver_id->approver_id)->first();
+        $approver_details = $approver
+            ? User::where('id', $approver->approver_id)->first()
+            : null;
 
         return response()->json([
             'rs_data' => $rs_summary,
             'rs_itemized' => $rs_itemized,
             // 'prep_by' => $prep_by,
-            'approved_by' =>  $approver_details->name,
+            'approved_by' =>  $approver_details->name ?? '',
             'picked_by' =>  $picked_by,
             'prepared_by_details' => $prepared_by_details,
             'approver_details' => $approver_details

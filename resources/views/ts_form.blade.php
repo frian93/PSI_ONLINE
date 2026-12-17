@@ -518,6 +518,11 @@
 
         $(document).on('change', '#rs_no', function() {
             var rs_no = $('#rs_no').val();
+            if (!rs_no || rs_no === 'Select RS No') {
+                $('#itemTableBody').empty();
+                $('#rs_id, #source, #destination, #doc_ref, #prepared_by, #prepared_by_id, #approved_by, #approved_by_id').val('');
+                return;
+            }
 
             $.ajax({
                 url: "{{ route('get_rs_data') }}",
@@ -536,14 +541,10 @@
                     // console.log(response);
                     // return;
                     $('#rs_id').val(response.rs_data.id);
-                    $('#prepared_by').val(response.prepared_by_details.name);
-                    $('#prepared_by_id').val(response.prepared_by_details.id);
-                    $('#approved_by').val(response.approver_details.name);
-                    $('#approved_by_id').val(response.approver_details.id);
-
-
-                    console.log(response);
-                    // return;
+                    $('#prepared_by').val(response.prepared_by_details?.name || '');
+                    $('#prepared_by_id').val(response.prepared_by_details?.id || '');
+                    $('#approved_by').val(response.approver_details?.name || '');
+                    $('#approved_by_id').val(response.approver_details?.id || '');
 
 
                     // Clear existing rows first
@@ -591,7 +592,8 @@
 
                 },
                 error: function(xhr) {
-                    console.error('Save failed:', xhr.responseText);
+                    $('#itemTableBody').empty();
+                    Swal.fire('Unable to load RS', xhr.responseJSON?.message || 'This RS could not be loaded for TS processing.', 'error');
                 }
             })
         });

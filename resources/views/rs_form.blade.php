@@ -183,9 +183,9 @@
             <div class="row-field">
                 <label for="rsType">RS Type:</label>
                 <select class="form-select" id="rsType">
-                    <option selected>Select RS Type</option>
+                    <option value="" disabled selected>Select RS Type</option>
                     <option value="SI">SI</option>
-                    <option selected value="TS">TS</option>
+                    <option value="TS">TS</option>
                     <option value="SI&TS">TS&SI</option>
                     <option value="Pullout">Pull out</option>
                 </select>
@@ -374,11 +374,13 @@
 
         function clearFields() {
             refreshRsNo();
-            $('#date, #discount, #terms, #address, #buyer_code, #customer_name, #coor, #reference').val('');
+            $('#tdate').val(new Date().toISOString().split('T')[0]);
+            $('#discount, #terms, #address, #buyer_code, #customer_name, #reference').val('');
 
             // selects — reset to first option
             // $('#source, #destination, #rsType').prop('selectedIndex', 0); 
-            $('#source, #destination').prop('selectedIndex', 0);
+            $('#destination, #rsType').prop('selectedIndex', 0);
+            $('#source').val("{{ Auth::user()->branch }}");
 
 
             var tbody = document.getElementById('itemTableBody');
@@ -413,7 +415,7 @@
                 var $row = $(this);
                 rows.push({
                     box_no: $row.find('.d-box-no').val(),
-                    mcode: $row.find('.mcode_display').text().trim(),
+                    mcode: $row.find('.mcode_select').val() || '',
                     model_name: $row.find('.d-model-name').val(),
                     free_guide: $row.find('.d-free-guide').val(),
                     qty: $row.find('.d-qty').val(),
@@ -632,10 +634,18 @@
         });
 
         $(document).on('click', '#save_rs_btn', function() {
-
-            refreshRsNo();
             var summary = getRSFormData();
             var itemized = getItemRows();
+            const validItems = itemized.filter(item => item.mcode && Number(item.qty) > 0);
+
+            if (!summary.date || !summary.source || !summary.destination || !summary.rs_type) {
+                Swal.fire('Check the RS details', 'Date, source, destination, and RS type are required.', 'warning');
+                return;
+            }
+            if (validItems.length !== itemized.length || itemized.length === 0) {
+                Swal.fire('Check the item table', 'Select an item code and enter a quantity greater than zero on every row.', 'warning');
+                return;
+            }
 
             Swal.fire({
                 title: "Are you sure?",
@@ -658,8 +668,7 @@
                 buttonsStyling: false,
             }).then((result) => {
                 if (result.isConfirmed) {
-                    console.log(summary);
-                    console.log(itemized);
+                    const saveButton = $('#save_rs_btn').prop('disabled', true);
                     $.ajax({
                         url: "{{ route('save_rs_data') }}",
                         type: "POST",
@@ -670,10 +679,9 @@
                         },
                         success: function(response) {
                             clearFields();
-                            refreshRsNo();
                             Swal.fire({
                                 title: "Success!",
-                                text: "Requisition slip created",
+                                text: `Requisition slip ${response.rs_no} created successfully.`,
                                 icon: "success",
                                 confirmButtonText: "OK",
                                 width: '500px',
@@ -686,52 +694,17 @@
                                 buttonsStyling: false,
                             });
 
-                            // e.g. alert('Requisition saved successfully!');
                         },
                         error: function(xhr) {
-
-
-                            console.error('Save failed:', xhr.responseText);
-
-                            let response = xhr.responseJSON;
-
-                            if (response && response.success === false) {
-
-                                Swal.fire({
-                                    title: "No Approver Found!",
-                                    text: response.message,
-                                    icon: "warning",
-                                    confirmButtonText: "OK",
-                                    width: '500px',
-                                    padding: '2rem',
-                                    customClass: {
-                                        confirmButton: 'btn btn-dark btn-sm px-4',
-                                        title: 'fs-4',
-                                        htmlContainer: 'fs-6'
-                                    },
-                                    buttonsStyling: false,
-                                });
-
-                            } else {
-
-                                Swal.fire({
-                                    title: "Error!",
-                                    text: response?.message ||
-                                        "Something went wrong while saving the requisition slip.",
-                                    icon: "error",
-                                    confirmButtonText: "OK",
-                                    width: '500px',
-                                    padding: '2rem',
-                                    customClass: {
-                                        confirmButton: 'btn btn-dark btn-sm px-4',
-                                        title: 'fs-4',
-                                        htmlContainer: 'fs-6'
-                                    },
-                                    buttonsStyling: false,
-                                });
-
-                            }
-
+                            const response = xhr.responseJSON || {};
+                            const validationErrors = Object.values(response.errors || {}).flat();
+                            const message = validationErrors.length
+                                ? validationErrors.join('\n')
+                                : (response.message || 'Something went wrong while saving the requisition slip.');
+                            Swal.fire('Unable to save RS', message, 'error');
+                        },
+                        complete: function() {
+                            saveButton.prop('disabled', false);
                         }
                     })
                 }

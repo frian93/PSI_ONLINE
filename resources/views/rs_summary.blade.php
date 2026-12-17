@@ -108,7 +108,11 @@
                     <option value="For Checking">For Checking</option>
                     <option value="For Releasing">For Releasing</option>
                     <option value="For Receiving">For Receiving</option>
+                    <option value="For TS">For TS</option>
+                    <option value="For SI&amp;TS">For SI&amp;TS</option>
+                    <option value="For Pullout">For Pullout</option>
                     <option value="Complete">Complete</option>
+                    <option value="Rejected">Rejected</option>
                 </select>
             </div>
         </div>
@@ -139,7 +143,6 @@
                     <th class="p-2" style="width: 10%">Coor</th>
                     <th class="p-2">Status</th>
                     <th class="p-2" style="width: 5%">Details</th>
-                    <th class="p-2" style="width: 5%">Serialized</th>
                 </tr>
             </thead>
             <tbody></tbody>
@@ -158,7 +161,7 @@
                 <div class="modal-body" style="padding-left: 30px !important;">
 
                     <div id="approve_reject_wrapper">
-                        <div class="d-flex align-items-center gap-2 me-3" id="approve_reject_wrapper">
+                        <div class="d-flex align-items-center gap-2 me-3">
                             <span class="me-1 text-muted" style="font-size: 0.9rem;">Approve?</span>
                             <button type="button"
                                 class="btn btn-success btn-sm rounded-circle d-flex align-items-center justify-content-center"
@@ -339,16 +342,15 @@
                         orderable: false,
                         searchable: false
                     },
-                    {
-                        data: 'serial_no', //13
-                        orderable: false,
-                        searchable: false
-                    },
-
                 ],
                 columnDefs: [{
-                    targets: [13], // Column indexes (0-based)
-                    visible: false
+                    targets: 11,
+                    render: function(data, type) {
+                        if (type === 'filter' || type === 'sort') {
+                            return $('<div>').html(data).text().trim();
+                        }
+                        return data;
+                    }
                 }],
                 drawCallback: function() {
                     $('[data-toggle="tooltip"]').tooltip({
@@ -367,14 +369,15 @@
 
             // Status column filter (index 12 = 'status')
             $('#filter_status').on('change', function() {
-                table.column(2).search(this.value).draw();
+                table.column(11).search(this.value).draw();
             });
 
             // Date range filter (custom search function)
             $.fn.dataTable.ext.search.push(function(settings, data) {
+                if (settings.nTable.id !== 'rs_summary_table') return true;
                 const dateFrom = $('#filter_date_from').val();
                 const dateTo = $('#filter_date_to').val();
-                const rowDate = data[1]; // index 1 = 'tdate' column
+                const rowDate = data[4];
 
                 if (!dateFrom && !dateTo) return true;
                 if (dateFrom && rowDate < dateFrom) return false;
@@ -415,8 +418,6 @@
                     request_id: rs_id
                 },
                 success: function(response) {
-                    console.log(response);
-
                     if (response.can_approve == 1) {
                         // console.log('You can approve this request');
                         $('#approve_reject_wrapper').show();
@@ -480,7 +481,7 @@
                     $('#rs_itemized_modal').modal('show');
                 },
                 error: function(xhr) {
-                    console.error(xhr.responseText);
+                    Swal.fire('Unable to check approval', xhr.responseJSON?.message || 'Please reload the page and try again.', 'error');
                 }
             });
 
@@ -492,8 +493,6 @@
 
         $(document).on('click', '#rs_approve_btn', function() {
             var rs_id = $('#rs_id').text();
-            var rs_no = $('#rs_no').text();
-            var rs_type = $('#rs_type').val();
             Swal.fire({
                 title: "Are you sure?",
                 text: "Press 'Yes' to proceed",
@@ -515,20 +514,18 @@
                 buttonsStyling: false,
             }).then((result) => {
                 if (result.isConfirmed) {
+                    const approveButton = $('#rs_approve_btn').prop('disabled', true);
                     $.ajax({
                         url: "{{ route('approve_rs') }}",
                         type: "POST",
                         data: {
                             _token: "{{ csrf_token() }}",
-                            rs_no: rs_no,
-                            rs_id: rs_id,
-                            rs_type: rs_type,
-                            approver: "{{ Auth::user()->name }}"
+                            rs_id: rs_id
                         },
                         success: function(response) {
                             Swal.fire({
                                 title: "Success!",
-                                text: "Requisition slip approved",
+                                text: response.message || "Requisition slip approved",
                                 icon: "success",
                                 confirmButtonText: "OK",
                                 width: '500px',
@@ -543,20 +540,52 @@
                                 if (result.isConfirmed) {
                                     // User clicked OK
                                     $('#rs_itemized_modal').modal('hide');
-                                    $('#rs_summary_table').DataTable().ajax
-                                        .reload(); // or any other action
+                                    $('#rs_summary_table').DataTable().ajax.reload();
                                 }
                             });
-
-                            // e.g. alert('Requisition saved successfully!');
                         },
                         error: function(xhr) {
-
-                            console.error('Save failed:', xhr.responseText);
+                            Swal.fire('Approval failed', xhr.responseJSON?.message || 'This requisition could not be approved.', 'error');
+                        },
+                        complete: function() {
+                            approveButton.prop('disabled', false);
                         }
                     })
                 }
             });
         })
+
+        $(document).on('click', '#rs_reject_btn', function() {
+            const rsId = $('#rs_id').text().trim();
+            Swal.fire({
+                title: 'Reject requisition?',
+                text: 'This will stop the remaining approval sequence.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Reject',
+                cancelButtonText: 'Cancel',
+                confirmButtonColor: '#dc3545'
+            }).then(function(result) {
+                if (!result.isConfirmed) return;
+
+                const rejectButton = $('#rs_reject_btn').prop('disabled', true);
+                $.ajax({
+                    url: "{{ route('reject_rs') }}",
+                    type: 'POST',
+                    data: { _token: "{{ csrf_token() }}", rs_id: rsId },
+                    success: function(response) {
+                        $('#rs_itemized_modal').modal('hide');
+                        $('#rs_summary_table').DataTable().ajax.reload();
+                        Swal.fire('Rejected', response.message, 'success');
+                    },
+                    error: function(xhr) {
+                        Swal.fire('Rejection failed', xhr.responseJSON?.message || 'This requisition could not be rejected.', 'error');
+                    },
+                    complete: function() {
+                        rejectButton.prop('disabled', false);
+                    }
+                });
+            });
+        });
     </script>
 @endsection

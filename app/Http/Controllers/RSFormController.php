@@ -10,9 +10,11 @@ use App\Models\Dlist;
 use App\Models\RS_Itemized;
 use App\Models\RS_Summary;
 use App\Models\Serialized;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class RSFormController extends Controller
 {
@@ -40,29 +42,29 @@ class RSFormController extends Controller
 
     public function get_next_rs_no()
     {
-        $last = RS_Summary::latest('rs_no')->first();
+        $last = RS_Summary::max('rs_no');
+        $rs_no = $last === null ? 156852 : ((int) $last + 1);
 
-        if (!$last) {
-            $rs_no = "156852";
-        } else {
-            $rs_no = str_pad($last->rs_no + 1, 2, '0', STR_PAD_LEFT);
-        }
-
-        return response()->json(['rs_no' => $rs_no]);
+        return response()->json(['rs_no' => str_pad((string) $rs_no, 6, '0', STR_PAD_LEFT)]);
     }
 
     public function get_address(Request $request)
     {
-        $branch = $request->branch;
-        $address = Branches::where('branch_name', $branch)->first();
+        $validated = $request->validate([
+            'branch' => 'required|string|exists:branches,branch_name',
+        ]);
+        $address = Branches::where('branch_name', $validated['branch'])->value('branch_address');
         return response()->json([
-            'address' => $address->branch_address
+            'address' => $address ?? '',
         ]);
     }
 
     public function search(Request $request)
     {
-        $term = $request->get('q');
+        $validated = $request->validate([
+            'q' => 'required|string|min:1|max:100',
+        ]);
+        $term = trim($validated['q']);
         // $results = BillPTMP::where('prod_c', 'like', "%{$term}%")
         //     // ->orderBy('prod_c')
         //     ->limit(20)
@@ -108,115 +110,152 @@ class RSFormController extends Controller
 
     public function save_rs_data(Request $request)
     {
-        $rs_no = $request->summary['rs_no'];
-        $rs_type = $request->summary['rs_type'];
-
-        // dd($request->all());
-
-        // 1. Check if approver lookup exists
-        $approver_lookup = ApproverLookup::where('requestor_id', Auth::id())
-            ->where('status', '1')
-            ->orderByRaw('CAST(approver_sequence AS UNSIGNED) ASC')
-            ->get();
-
-        // 2. Stop if no approver is configured
-        if ($approver_lookup->isEmpty()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'No approver found. Please configure your approver sequence first.'
-            ], 422);
+        $payload = $request->all();
+        if (isset($payload['items']) && is_array($payload['items'])) {
+            foreach ($payload['items'] as &$item) {
+                foreach (['unit_price', 'srp', 'lc', 'wa'] as $amountField) {
+                    if (isset($item[$amountField])) {
+                        $item[$amountField] = str_replace(',', '', trim((string) $item[$amountField]));
+                    }
+                }
+                if (isset($item['mcode'])) {
+                    $item['mcode'] = trim((string) $item['mcode']);
+                }
+            }
+            unset($item);
         }
 
-        DB::beginTransaction();
+        $request->merge($payload);
+        $validated = $request->validate([
+            'summary' => 'required|array',
+            'summary.date' => 'required|date',
+            'summary.source' => 'required|string|max:255|exists:branches,branch_name',
+            'summary.destination' => 'required|string|max:255|exists:branches,branch_name',
+            'summary.rs_type' => 'required|in:SI,TS,SI&TS,Pullout',
+            'summary.discount' => 'nullable|string|max:100',
+            'summary.terms' => 'nullable|string|max:255',
+            'summary.address' => 'nullable|string|max:255',
+            'summary.buyer_code' => 'nullable|string|max:100',
+            'summary.customer_name' => 'nullable|string|max:255',
+            'summary.reference' => 'nullable|string|max:255',
+            'items' => 'required|array|min:1|max:500',
+            'items.*.box_no' => 'nullable|integer|min:1',
+            'items.*.mcode' => 'required|string|max:255|exists:billp_tmp,prod_c',
+            'items.*.model_name' => 'nullable|string|max:255',
+            'items.*.free_guide' => 'nullable|string|max:255',
+            'items.*.qty' => 'required|numeric|gt:0',
+            'items.*.final_qty' => 'nullable|numeric|gte:0',
+            'items.*.unit_price' => 'nullable|numeric|gte:0',
+            'items.*.srp' => 'nullable|numeric|gte:0',
+            'items.*.lc' => 'nullable|numeric|gte:0',
+            'items.*.wa' => 'nullable|numeric|gte:0',
+        ]);
 
-        try {
-            // 6. Insert RS summary
-            $rs_summary =   RS_Summary::create([
-                'rs_no'         => $rs_no,
-                'tdate'         => $request->summary['date'],
-                'source'        => $request->summary['source'],
-                'destination'   => $request->summary['destination'],
-                'rs_type'       => $rs_type,
-                'discount'      => $request->summary['discount'],
-                'terms'         => $request->summary['terms'],
-                'address'       => $request->summary['address'],
-                'buyer_code'    => $request->summary['buyer_code'],
-                'customer_name' => $request->summary['customer_name'],
-                'coor'          => Auth::id(),
+        $summaryData = $validated['summary'];
+        $items = $validated['items'];
+        $rsType = $summaryData['rs_type'];
+
+        $saved = DB::transaction(function () use ($summaryData, $items, $rsType) {
+            $approvers = ApproverLookup::where('requestor_id', Auth::id())
+                ->where('status', '1')
+                ->orderByRaw('CAST(approver_sequence AS UNSIGNED) ASC')
+                ->sharedLock()
+                ->get();
+
+            if ($approvers->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'approvers' => 'No approver is configured for your account. Ask an administrator to set up your approval sequence.',
+                ]);
+            }
+            $approverIds = $approvers->pluck('approver_id')->filter()->unique()->values();
+            $invalidSequence = $approvers->contains(fn ($approver) =>
+                !is_numeric($approver->approver_sequence) || (int) $approver->approver_sequence < 1
+            );
+            if ($invalidSequence || $approverIds->count() !== $approvers->pluck('approver_id')->count()
+                || User::whereIn('id', $approverIds)->count() !== $approverIds->count()) {
+                throw ValidationException::withMessages([
+                    'approvers' => 'The approval sequence is incomplete or contains an invalid approver. Ask an administrator to review it.',
+                ]);
+            }
+
+            // Lock the current highest number so concurrent submissions allocate
+            // different RS numbers. The unique rs_no index remains the final guard.
+            $lastRsNo = RS_Summary::orderByDesc('rs_no')->lockForUpdate()->value('rs_no');
+            $rsNo = $lastRsNo === null ? 156852 : ((int) $lastRsNo + 1);
+            $now = now('Asia/Manila');
+
+            $rsSummary = RS_Summary::create([
+                'rs_no' => $rsNo,
+                'tdate' => $summaryData['date'],
+                'source' => $summaryData['source'],
+                'destination' => $summaryData['destination'],
+                'rs_type' => $rsType,
+                'discount' => $summaryData['discount'] ?? null,
+                'terms' => $summaryData['terms'] ?? null,
+                'address' => $summaryData['address'] ?? null,
+                'buyer_code' => $summaryData['buyer_code'] ?? null,
+                'customer_name' => $summaryData['customer_name'] ?? null,
+                'coor' => Auth::id(),
                 'prepared_by' => Auth::user()->name,
-                'reference'     => $request->summary['reference'],
-                'rs_status'     => 'For Approval',
+                'reference' => $summaryData['reference'] ?? null,
+                'rs_status' => 'For Approval',
             ]);
 
-            $rs_summary_id = $rs_summary->id;
+            $itemRows = collect($items)->map(fn ($item) => [
+                'box_no' => $item['box_no'] ?? null,
+                'rs_id' => $rsSummary->id,
+                'rs_no' => $rsNo,
+                'mcode' => $item['mcode'],
+                'model_name' => $item['model_name'] ?? null,
+                'free_guide' => $item['free_guide'] ?? null,
+                'qty' => $item['qty'],
+                'final_qty' => $item['final_qty'] ?? null,
+                'unit_price' => $item['unit_price'] ?? 0,
+                'srp' => $item['srp'] ?? 0,
+                'lc' => $item['lc'] ?? 0,
+                'wa' => $item['wa'] ?? 0,
+                'ap' => 0,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ])->all();
+            RS_Itemized::insert($itemRows);
 
+            $processRows = $approvers->map(fn ($approver) => [
+                'requestor_id' => $approver->requestor_id,
+                'approver_id' => $approver->approver_id,
+                'approver_sequence' => $approver->approver_sequence,
+                'request_id' => $rsSummary->id,
+                'request_type' => $rsType,
+                'approver_status' => 'pending',
+                'date_process' => null,
+                'status' => '1',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ])->all();
+            ApproverProcess::insert($processRows);
 
-            // 5. Prepare RS itemized records
-            $rs_itemized = collect($request->items)->map(function ($item) use ($rs_no, $rs_summary_id) {
-                return [
-                    'box_no'      => $item['box_no'] ?? null,
-                    'rs_id'       =>  $rs_summary_id,
-                    'rs_no'       => $rs_no,
-                    'mcode'       => $item['mcode'],
-                    'model_name'  => $item['model_name'] ?? null,
-                    'free_guide'  => $item['free_guide'] ?? null,
-                    'qty'         => $item['qty'],
-                    'final_qty'   => $item['final_qty'] ?? null,
-                    'unit_price'  => str_replace(',', '', $item['unit_price'] ?? '0'),
-                    'srp'         => str_replace(',', '', $item['srp'] ?? '0'),
-                    'lc'          => str_replace(',', '', $item['lc'] ?? '0'),
-                    'wa'          => str_replace(',', '', $item['wa'] ?? '0'),
-                    'ap'          => '0.00',
-                    'created_at'  => now(),
-                    'updated_at'  => now(),
-                ];
-            })->toArray();
+            return ['id' => $rsSummary->id, 'rs_no' => $rsNo];
+        }, 5);
 
-            RS_Itemized::insert($rs_itemized);
-
-
-            // 3. Prepare approver process records
-            $approver_process = $approver_lookup->map(function ($item) use ($rs_no, $rs_type, $rs_summary_id) {
-                return [
-                    'requestor_id'      => $item->requestor_id,
-                    'approver_id'       => $item->approver_id,
-                    'approver_sequence' => $item->approver_sequence,
-                    'request_id'        =>   $rs_summary_id,
-                    'request_type'      => $rs_type,
-                    'approver_status'   => 'pending',
-                    'date_process'      => null,
-                    'status'            => '1',
-                    'created_at'        => now(),
-                    'updated_at'        => now(),
-                ];
-            })->toArray();
-
-            // 4. Insert approver process
-            ApproverProcess::insert($approver_process);
-
-            DB::commit();
-
-            return response()->json([
-                'success' => true,
-                'message' => 'RS successfully saved.'
-            ]);
-        } catch (\Exception $e) {
-
-            DB::rollBack();
-
-            return response()->json([
-                'success' => false,
-                'message' => $e->getMessage()
-            ], 500);
-        }
+        return response()->json([
+            'success' => true,
+            'message' => 'RS successfully saved.',
+            'rs_id' => $saved['id'],
+            'rs_no' => str_pad((string) $saved['rs_no'], 6, '0', STR_PAD_LEFT),
+        ], 201);
     }
 
 
     public function check_bundle(Request $request)
     {
-        $mcode = $request->mcode;
-        $qty = $request->qty;
-        $branch = $request->branch;
+        $validated = $request->validate([
+            'mcode' => 'required|string|exists:billp_tmp,prod_c',
+            'qty' => 'required|numeric|gt:0',
+            'branch' => 'required|string|exists:branches,branch_name',
+        ]);
+        $mcode = trim($validated['mcode']);
+        $qty = (float) $validated['qty'];
+        $branch = $validated['branch'];
 
         $is_bundled = BillPTMP::where('prod_c', $mcode)->first();
 

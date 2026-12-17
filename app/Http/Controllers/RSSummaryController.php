@@ -5,9 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\ApproverProcess;
 use App\Models\RS_Itemized;
 use App\Models\RS_Summary;
-use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Yajra\DataTables\Facades\DataTables;
 
 
@@ -21,15 +21,21 @@ class RSSummaryController extends Controller
 
     public function check_approver(Request $request)
     {
-        $request_id = $request->request_id;
+        $validated = $request->validate([
+            'request_id' => 'required|integer|exists:rs_summary,id',
+        ]);
 
-        // dd($request->all());
-        // dd($request->request_id);
+        $requestId = $validated['request_id'];
+        $summary = RS_Summary::whereKey($requestId)->where('status', '1')->first();
+        if (!$summary || $summary->rs_status !== 'For Approval') {
+            return response()->json(['request_id' => $requestId, 'can_approve' => 0]);
+        }
 
         $approver = ApproverProcess::where('status', '1')
             ->where('approver_status', 'pending')
             ->where('approver_id', Auth::id())
-            ->where('request_id', $request_id)
+            ->where('request_id', $requestId)
+            ->where('request_type', $summary->rs_type)
             ->get()
             ->map(function ($item) {
 
@@ -53,15 +59,18 @@ class RSSummaryController extends Controller
         $can_approve = $approver->contains('can_approve', 1) ? 1 : 0;
 
         return response()->json([
-            'request_id' => $request_id,
+            'request_id' => $requestId,
             'can_approve' => $can_approve
         ]);
     }
 
     public function display_rs_summary()
     {
-        $data = RS_Summary::orderBy('id', 'desc')
-            ->where('status', '1')
+        $data = RS_Summary::query()
+            ->leftJoin('users as coordinators', 'coordinators.id', '=', 'rs_summary.coor')
+            ->where('rs_summary.status', '1')
+            ->orderByDesc('rs_summary.id')
+            ->select('rs_summary.*', 'coordinators.name as coor_name')
             ->get();
         return DataTables::of($data)
 
@@ -76,57 +85,48 @@ class RSSummaryController extends Controller
                     'For Receiving' => 'custom-badge badge-secondary',
                     'Complete'      => 'custom-badge badge-success',
                     'For TS'      => 'custom-badge badge-dark',
+                    'Rejected'    => 'custom-badge badge-danger',
                 ];
                 $class = $styles[$status] ?? 'bg-light text-dark';
 
                 return '<span class="badge rounded-pill px-3 py-2 ' . $class . '">' . e($status) . '</span>';
             })
             ->addColumn('details', function ($row) {
-                $rs_summary = RS_Summary::where('rs_no', $row->rs_no)->first();
-                $coor_name = User::where('status', '1')
-                    ->where('id', $rs_summary->coor)
-                    ->value('name');
+                $attributes = [
+                    'rs_id' => $row->id,
+                    'rs_no' => $row->rs_no,
+                    'tdate' => $row->tdate,
+                    'source' => $row->source,
+                    'destination' => $row->destination,
+                    'rs_type' => $row->rs_type,
+                    'discount' => $row->discount,
+                    'terms' => $row->terms,
+                    'address' => $row->address,
+                    'buyer_code' => $row->buyer_code,
+                    'customer_name' => $row->customer_name,
+                    'coor' => $row->coor,
+                    'coor-name' => $row->coor_name,
+                    'reference' => $row->reference,
+                    'status' => $row->rs_status,
+                ];
+                $dataAttributes = collect($attributes)
+                    ->map(fn ($value, $key) => 'data-' . $key . '="' . e($value ?? '') . '"')
+                    ->implode(' ');
 
-                // dd($coor_name);
-                return '<center><button type="button" class="btn btn-outline-dark btn_itemized btn-sm"  
-                data-rs_id = "' . $row->id . '"     
-                data-rs_no = "' . $row->rs_no . '"   
-                data-tdate = "' . $rs_summary->tdate . '"    
-                data-source = "' . $rs_summary->source . '"   
-                data-destination = "' . $rs_summary->destination . '"   
-                data-rs_type = "' . $rs_summary->rs_type . '"    
-                data-discount = "' . $rs_summary->discount . '"       
-                data-terms = "' . $rs_summary->terms . '"  
-                data-address = "' . $rs_summary->address . '"   
-                data-buyer_code = "' . $rs_summary->buyer_code . '"  
-                data-customer_name = "' . $rs_summary->customer_name . '"      
-                data-coor = "' . $rs_summary->coor . '"     
-                data-coor-name = "' .  $coor_name . '" 
-                data-reference = "' . $rs_summary->reference . '"   
-                data-status = "' . $rs_summary->rs_status . '"         
-                >View Details</button></center>
-            ';
+                return '<button type="button" class="btn btn-outline-dark btn_itemized btn-sm" ' . $dataAttributes . '>View Details</button>';
             })
-
-            ->addColumn('coor', function ($row) {
-                $coor_name = User::where('status', '1')
-                    ->where('id', $row->coor)
-                    ->value('name');
-                return $coor_name;
-            })
-            ->addColumn('serial_no', function ($row) {
-                return '<center><button type="button" class="btn btn-outline-dark btn_update btn-sm" id=""                            
-                >View SN</button></center>
-            ';
-            })
-            ->rawColumns(['details', 'serial_no', 'rs_status'])
+            ->addColumn('coor', fn ($row) => $row->coor_name ?? '')
+            ->rawColumns(['details', 'rs_status'])
             ->addIndexColumn()
             ->make(true);
     }
 
     public function display_rs_items(int $rs_no)
     {
-        $rs_itemized = RS_Itemized::where('rs_no', $rs_no)->get();
+        $rs_itemized = RS_Itemized::where('rs_no', $rs_no)
+            ->where('status', '1')
+            ->orderBy('id')
+            ->get();
         return DataTables::of($rs_itemized)
             ->addColumn('id', function ($row) {
                 return $row->id;
@@ -153,30 +153,88 @@ class RSSummaryController extends Controller
 
     public function approve_rs(Request $request)
     {
-        // dd($request->all());
-        // return;
-        $rs_no = $request->rs_no;
-        $rs_id = $request->rs_id;
-        $rs_type = $request->rs_type;
-        $approver  = $request->approver;
+        return $this->processApproval($request, 'approved');
+    }
 
-        $get_rs = RS_Summary::where('rs_no', $rs_no)->first();
-        $get_rs->update([
-            // 'rs_status' => 'For Picking',
-            // 'approved_by' => $approver
-            //frian update
-            'rs_status' => 'For ' .  $rs_type,
-            // 'approved_by' => Auth::id()
+    public function reject_rs(Request $request)
+    {
+        return $this->processApproval($request, 'rejected');
+    }
 
+    private function processApproval(Request $request, string $decision)
+    {
+        $validated = $request->validate([
+            'rs_id' => 'required|integer|exists:rs_summary,id',
         ]);
 
-        ApproverProcess::where('status', '1')
-            ->where('request_id', $rs_id)
-            ->where('approver_id', Auth::id())
-            ->where('request_type', $rs_type)
-            ->update([
-                'approver_status' => 'approved',
-                'date_process' => now('Asia/Manila')
+        return DB::transaction(function () use ($validated, $decision) {
+            $summary = RS_Summary::whereKey($validated['rs_id'])
+                ->where('status', '1')
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($summary->rs_status !== 'For Approval') {
+                abort(409, 'This requisition is no longer awaiting approval.');
+            }
+            $process = ApproverProcess::where('request_id', $summary->id)
+                ->where('request_type', $summary->rs_type)
+                ->where('approver_id', Auth::id())
+                ->where('status', '1')
+                ->where('approver_status', 'pending')
+                ->lockForUpdate()
+                ->first();
+
+            if (!$process) {
+                abort(403, 'You do not have a pending approval for this requisition.');
+            }
+
+            $earlierPending = ApproverProcess::where('request_id', $summary->id)
+                ->where('request_type', $summary->rs_type)
+                ->where('status', '1')
+                ->whereRaw('CAST(approver_sequence AS UNSIGNED) < ?', [(int) $process->approver_sequence])
+                ->where(function ($query) {
+                    $query->whereNull('approver_status')
+                        ->orWhereRaw('LOWER(approver_status) != ?', ['approved']);
+                })
+                ->exists();
+
+            if ($earlierPending) {
+                abort(409, 'A previous approver must approve this requisition first.');
+            }
+
+            $process->approver_status = $decision;
+            $process->date_process = now('Asia/Manila');
+            $process->save();
+
+            if ($decision === 'rejected') {
+                $summary->rs_status = 'Rejected';
+                ApproverProcess::where('request_id', $summary->id)
+                    ->where('request_type', $summary->rs_type)
+                    ->where('status', '1')
+                    ->where('approver_status', 'pending')
+                    ->update(['status' => '0', 'updated_at' => now('Asia/Manila')]);
+            } else {
+                $hasPendingApprover = ApproverProcess::where('request_id', $summary->id)
+                    ->where('request_type', $summary->rs_type)
+                    ->where('status', '1')
+                    ->where(function ($query) {
+                        $query->whereNull('approver_status')
+                            ->orWhereRaw('LOWER(approver_status) != ?', ['approved']);
+                    })
+                    ->exists();
+
+                if (!$hasPendingApprover) {
+                    $summary->rs_status = 'For ' . $summary->rs_type;
+                }
+            }
+
+            $summary->save();
+
+            return response()->json([
+                'success' => true,
+                'message' => $decision === 'approved' ? 'Requisition slip approved.' : 'Requisition slip rejected.',
+                'rs_status' => $summary->rs_status,
             ]);
+        }, 5);
     }
 }

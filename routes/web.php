@@ -106,6 +106,7 @@ Route::get('/show_rssummary', [RSSummaryController::class, 'show_rssummary'])->n
 Route::get('/display_rs_summary', [RSSummaryController::class, 'display_rs_summary'])->name('display_rs_summary');
 Route::get('/display_rs_items/{rs_no}', [RSSummaryController::class, 'display_rs_items'])->name('display_rs_items');
 Route::post('/approve_rs', [RSSummaryController::class, 'approve_rs'])->name('approve_rs');
+Route::post('/reject_rs', [RSSummaryController::class, 'reject_rs'])->name('reject_rs');
 Route::post('/check-approver', [RSSummaryController::class, 'check_approver'])
     ->name('check_approver');
 
