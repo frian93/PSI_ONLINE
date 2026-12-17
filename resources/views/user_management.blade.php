@@ -133,6 +133,69 @@
         </table>
     </div>
 
+    <div class="card border mt-4">
+        <div class="card-header bg-light">
+            <b><i class="bi bi-person-check me-1"></i> User Approver Setup</b>
+            <div class="small text-muted">Assign one or more approvers to an existing user in approval order.</div>
+        </div>
+        <div class="card-body">
+            <form id="user_approver_form" class="row g-2 align-items-end mb-3">
+                @csrf
+                <input type="hidden" id="lookup_id" name="lookup_id">
+                <div class="col-md-3">
+                    <label for="requestor_id" class="form-label">User</label>
+                    <select class="form-select form-select-sm" id="requestor_id" name="requestor_id" required>
+                        <option value="">Select user</option>
+                        @foreach ($users as $user)
+                            <option value="{{ $user->id }}">{{ $user->name }} ({{ $user->email }})</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="approver_id" class="form-label">Approver</label>
+                    <select class="form-select form-select-sm" id="approver_id" name="approver_id" required>
+                        <option value="">Select approver</option>
+                        @foreach ($users as $user)
+                            <option value="{{ $user->id }}">{{ $user->name }} ({{ $user->email }})</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label for="approver_sequence" class="form-label">Approval Sequence</label>
+                    <input type="number" min="1" max="99" class="form-control form-control-sm"
+                        id="approver_sequence" name="approver_sequence" value="1" required>
+                </div>
+                <div class="col-md-2">
+                    <label for="approver_status" class="form-label">Status</label>
+                    <select class="form-select form-select-sm" id="approver_status" name="status" required>
+                        <option value="1">Active</option>
+                        <option value="0">Inactive</option>
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-dark btn-sm" id="save_user_approver">Save Approver</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm d-none" id="cancel_user_approver_edit">Cancel</button>
+                </div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table table-bordered table-sm" id="user_approvers_table" style="width:100%">
+                    <thead class="table-light">
+                        <tr>
+                            <th>No</th>
+                            <th>User</th>
+                            <th>Approver</th>
+                            <th>Sequence</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
     <!-- Add User Modal -->
     <div class="modal fade" id="add_user_modal" tabindex="-1" aria-labelledby="addUserModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
@@ -382,6 +445,66 @@
                         }
                     });
                 }
+            });
+
+            const approversTable = $('#user_approvers_table').DataTable({
+                processing: true,
+                ajax: "{{ route('display_user_approvers') }}",
+                order: [[1, 'asc'], [3, 'asc']],
+                columns: [
+                    { data: 'DT_RowIndex', orderable: false, searchable: false },
+                    { data: 'requestor_name', defaultContent: '' },
+                    { data: 'approver_name', defaultContent: '' },
+                    { data: 'approver_sequence' },
+                    { data: 'status' },
+                    { data: 'action', orderable: false, searchable: false }
+                ]
+            });
+
+            $('#user_approver_form').on('submit', function(event) {
+                event.preventDefault();
+                const saveButton = $('#save_user_approver').prop('disabled', true);
+                $.ajax({
+                    url: "{{ route('save_user_approver') }}",
+                    type: 'POST',
+                    data: $(this).serialize(),
+                    success: function(response) {
+                        approversTable.ajax.reload(null, false);
+                        $('#user_approver_form')[0].reset();
+                        $('#lookup_id').val('');
+                        $('#approver_sequence').val('1');
+                        $('#cancel_user_approver_edit').addClass('d-none');
+                        $('#save_user_approver').text('Save Approver');
+                        Swal.fire('Saved', response.text, 'success');
+                    },
+                    error: function(xhr) {
+                        const message = xhr.responseJSON?.message || 'Could not save the approver assignment.';
+                        Swal.fire('Unable to save', message, 'error');
+                    },
+                    complete: function() {
+                        saveButton.prop('disabled', false);
+                    }
+                });
+            });
+
+            $('#cancel_user_approver_edit').on('click', function() {
+                $('#user_approver_form')[0].reset();
+                $('#lookup_id').val('');
+                $('#approver_sequence').val('1');
+                $(this).addClass('d-none');
+                $('#save_user_approver').text('Save Approver');
+            });
+
+            $('#user_approvers_table').on('click', '.edit-user-approver', function() {
+                const button = $(this);
+                $('#lookup_id').val(button.data('id'));
+                $('#requestor_id').val(button.data('requestor'));
+                $('#approver_id').val(button.data('approver'));
+                $('#approver_sequence').val(button.data('sequence'));
+                $('#approver_status').val(String(button.data('status')));
+                $('#save_user_approver').text('Update Approver');
+                $('#cancel_user_approver_edit').removeClass('d-none');
+                document.getElementById('user_approver_form').scrollIntoView({ behavior: 'smooth', block: 'center' });
             });
 
             // Global search box

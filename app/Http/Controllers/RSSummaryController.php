@@ -84,8 +84,10 @@ class RSSummaryController extends Controller
             ->addColumn('details', function ($row) {
                 $rs_summary = RS_Summary::where('rs_no', $row->rs_no)->first();
                 $coor_name = User::where('status', '1')
-                    ->where('id', $row->id)
+                    ->where('id', $rs_summary->coor)
                     ->value('name');
+
+                // dd($coor_name);
                 return '<center><button type="button" class="btn btn-outline-dark btn_itemized btn-sm"  
                 data-rs_id = "' . $row->id . '"     
                 data-rs_no = "' . $row->rs_no . '"   
@@ -108,7 +110,7 @@ class RSSummaryController extends Controller
 
             ->addColumn('coor', function ($row) {
                 $coor_name = User::where('status', '1')
-                    ->where('id', $row->id)
+                    ->where('id', $row->coor)
                     ->value('name');
                 return $coor_name;
             })

@@ -45,6 +45,8 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::get('/show_users_page', [UserController::class, 'show_users_page'])->name('show_users_page');
 Route::get('/display_users', [UserController::class, 'display_users'])->name('display_users');
+Route::get('/display_user_approvers', [UserController::class, 'display_user_approvers'])->name('display_user_approvers');
+Route::post('/save_user_approver', [UserController::class, 'save_user_approver'])->name('save_user_approver');
 Route::post('/addUserFormdata', [UserController::class, 'addUserFormdata'])->name('addUserFormdata');
 Route::post('/updateUserDetails', [UserController::class, 'updateUserDetails'])->name('updateUserDetails');
 

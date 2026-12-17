@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Branches;
+use App\Models\ApproverLookup;
 use App\Models\Position;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -19,7 +20,76 @@ class UserController extends Controller
     {
         $branches = Branches::where('status', 'Open')->get();
         $positions = Position::where('status', '1')->get();
-        return view('user_management', compact(['branches', 'positions']));
+        $users = User::orderBy('name')->get(['id', 'name', 'email']);
+        return view('user_management', compact(['branches', 'positions', 'users']));
+    }
+
+    public function display_user_approvers()
+    {
+        $approvers = ApproverLookup::query()
+            ->leftJoin('users as requestors', 'requestors.id', '=', 'approver_lookups.requestor_id')
+            ->leftJoin('users as approvers', 'approvers.id', '=', 'approver_lookups.approver_id')
+            ->select([
+                'approver_lookups.id',
+                'approver_lookups.requestor_id',
+                'approver_lookups.approver_id',
+                'approver_lookups.approver_sequence',
+                'approver_lookups.status',
+                'requestors.name as requestor_name',
+                'approvers.name as approver_name',
+            ])
+            ->orderBy('requestors.name')
+            ->orderByRaw('CAST(approver_lookups.approver_sequence AS UNSIGNED)')
+            ->get();
+
+        return DataTables::of($approvers)
+            ->addIndexColumn()
+            ->editColumn('status', fn ($row) => $row->status == '1' ? 'Active' : 'Inactive')
+            ->addColumn('action', function ($row) {
+                return '<button type="button" class="btn btn-dark btn-sm edit-user-approver"'
+                    . ' data-id="' . e($row->id) . '"'
+                    . ' data-requestor="' . e($row->requestor_id) . '"'
+                    . ' data-approver="' . e($row->approver_id) . '"'
+                    . ' data-sequence="' . e($row->approver_sequence) . '"'
+                    . ' data-status="' . e($row->status) . '">'
+                    . '<i class="bi bi-pencil-square"></i> Edit</button>';
+            })
+            ->rawColumns(['action'])
+            ->make(true);
+    }
+
+    public function save_user_approver(Request $request)
+    {
+        $validated = $request->validate([
+            'lookup_id' => 'nullable|integer|exists:approver_lookups,id',
+            'requestor_id' => 'required|integer|exists:users,id',
+            'approver_id' => 'required|integer|different:requestor_id|exists:users,id',
+            'approver_sequence' => 'required|integer|min:1|max:99',
+            'status' => 'required|in:0,1',
+        ]);
+
+        $duplicate = ApproverLookup::where('requestor_id', $validated['requestor_id'])
+            ->where('approver_sequence', $validated['approver_sequence'])
+            ->when($validated['lookup_id'] ?? null, fn ($query, $id) => $query->where('id', '!=', $id))
+            ->exists();
+
+        if ($duplicate) {
+            return response()->json([
+                'message' => 'That user already has an approver assigned to this sequence.',
+                'errors' => ['approver_sequence' => ['Choose a sequence that is not already assigned for this user.']],
+            ], 422);
+        }
+
+        $lookup = isset($validated['lookup_id'])
+            ? ApproverLookup::findOrFail($validated['lookup_id'])
+            : new ApproverLookup();
+        $lookup->requestor_id = $validated['requestor_id'];
+        $lookup->approver_id = $validated['approver_id'];
+        $lookup->approver_sequence = $validated['approver_sequence'];
+        $lookup->status = $validated['status'];
+        $lookup->save();
+
+        return response()->json(['status' => 'success', 'text' => 'Approver assignment saved.']);
     }
 
     public function display_users()
