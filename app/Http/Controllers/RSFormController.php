@@ -329,17 +329,19 @@ class RSFormController extends Controller
             }
 
             $serialized_items = [];
-            foreach ($components as $component) {
+            foreach ($components as &$component) {
                 $mcode = $component['sku'];
                 $serial_numbers = Serialized::where('branch', $branch)
                     ->where('mcode', $mcode)
                     ->pluck('serial_no'); // returns a Collection of serial_no values
+                $component['serial_no'] = $serial_numbers->values()->all();
 
                 $serialized_items[] = [
                     'mcode' => $mcode,
                     'serial_no' => $serial_numbers->toArray(), // or ->values()->all()
                 ];
             }
+            unset($component);
 
             return response()->json([
                 'status'     => true,

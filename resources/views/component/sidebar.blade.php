@@ -160,8 +160,8 @@
                     class="bi bi-truck-front-fill"></i><span class="link-text">Releasing Form</span></a>
         </li> --}}
 
-
-        <li class="nav-item">
+        {{-- remove temporarily --}}
+        <li class="nav-item" hidden>
             <a href="#" class="nav-link d-flex align-items-center" data-bs-toggle="collapse"
                 data-bs-target="#profileGroup" aria-expanded="false" aria-controls="profileGroup"
                 onclick="event.stopPropagation();">

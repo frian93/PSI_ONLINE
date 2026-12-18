@@ -111,11 +111,9 @@ Route::post('/check-approver', [RSSummaryController::class, 'check_approver'])
     ->name('check_approver');
 
 Route::get('/show_tsform', [TSFormController::class, 'show_tsform'])->name('show_tsform');
-Route::post('/get_rs_data', [TSFormController::class, 'get_rs_data'])->name('get_rs_data');
+Route::get('/api/ts/products', [TSFormController::class, 'search_ts_products'])->name('search_ts_products');
 Route::post('/print_ts', [TSFormController::class, 'print_ts'])->name('print_ts');
-Route::get('/display_serialized_items', [TSFormController::class, 'display_serialized_items'])->name('display_serialized_items');
 Route::post('/save_intransit_ts', [TSFormController::class, 'save_intransit_ts'])->name('save_intransit_ts');
-Route::post('/save_serialized', [TSFormController::class, 'save_serialized'])->name('save_serialized');
 Route::get('/show_ts_monitoring', [TSFormController::class, 'show_ts_monitoring'])->name('show_ts_monitoring');
 Route::get('/display_ts_monitoring', [TSFormController::class, 'display_ts_monitoring'])->name('display_ts_monitoring');
 Route::post('/get_ts_details', [TSFormController::class, 'get_ts_details'])->name('get_ts_details');

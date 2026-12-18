@@ -3,12 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Models\ApproverLookup;
-use App\Models\ApproverProcess;
 use App\Models\Branches;
-use App\Models\RS_Itemized;
-use App\Models\RS_Serialized;
-use App\Models\RS_Summary;
+use App\Models\BillPTMP;
 use App\Models\TransferStockItemized;
 use App\Models\TransferStockSerialized;
 use App\Models\TransferStockSummary;
@@ -34,26 +30,43 @@ class TSFormController extends Controller
     //
     public function show_tsform()
     {
-        $rs_no = RS_Summary::select('rs_no')
-            ->where('status', '1')
-            ->whereIn('rs_status', ['For TS'])
-            ->where('coor', Auth::id())
-            ->orderByDesc('rs_no')
-            ->get();
+        $branches = Branches::where('status', 'Open')->orderBy('branch_name')->get(['branch_name']);
         $warehouse_emp = User::where('status', '1')
             ->where('role', '4')
             ->get();
         $emp = User::where('status', '1')
             ->where('role', '!=', '4')
             ->get();
-        // return view('ts_form', [
-        //     'rs_no' => $rs_no,
-        // ]);
+        return view('ts_form', compact(['branches', 'warehouse_emp', 'emp']));
+    }
 
-        // dd($rs_no);
+    public function search_ts_products(Request $request)
+    {
+        $validated = $request->validate([
+            'q' => 'nullable|string|max:100',
+        ]);
+        $term = trim($validated['q'] ?? '');
 
+        $products = BillPTMP::query()
+            ->when($term !== '', function ($query) use ($term) {
+                $query->where(function ($search) use ($term) {
+                    $search->where('prod_c', 'like', "%{$term}%")
+                        ->orWhere('prod_n', 'like', "%{$term}%")
+                        ->orWhere('prod_cn', 'like', "%{$term}%");
+                });
+            })
+            ->orderBy('prod_c')
+            ->limit(100)
+            ->get([
+                'prod_c', 'prod_cn', 'prodbrandn', 'prod_n', 'free',
+                'pc_rp', 'pc_pa', 'pc_lc', 'pc_wa', 'pc_pd', 'pc_fc', 'nwf',
+                'sprd', 'billptmp_status', 'pi_imp_lv', 'act', 'ly_purc', 'sly_q',
+                'pi_byear', 'pi_yqa', 'pi_uq', 'prod_d', 'bundled', 'serial',
+                'sku1', 'sku1q', 'sku2', 'sku2q', 'sku3', 'sku3q',
+                'sku4', 'sku4q', 'sku5', 'sku5q', 'sku6', 'sku6q',
+            ]);
 
-        return view('ts_form', compact(['rs_no', 'warehouse_emp', 'emp']));
+        return response()->json(['data' => $products]);
     }
 
     public function show_ts_monitoring()
@@ -63,510 +76,205 @@ class TSFormController extends Controller
     }
 
 
-    public function get_rs_data(Request $request)
-    {
-        $validated = $request->validate([
-            'rs_no' => 'required|integer|exists:rs_summary,rs_no',
-        ]);
-        $rs_no = $validated['rs_no'];
-        $rs_summary = RS_Summary::where('rs_no', $rs_no)
-            ->where('status', '1')
-            ->where('rs_status', 'For TS')
-            ->where('coor', Auth::id())
-            ->first();
-
-        if (!$rs_summary) {
-            return response()->json([
-                'message' => 'This RS is not available for TS processing.',
-            ], 404);
-        }
-
-        $rs_itemized = RS_Itemized::where('rs_no', $rs_no)
-            ->where('status', '1')
-            ->orderBy('id')
-            ->get();
-
-        // dd($rs_summary->id);
-        // $prep_id = $rs_summary->prepared_by;
-        // $prep_by = User::where('id', $prep_id)->first();
-        // dd($rs_summary->prepared_by);
-        // $approved_id = $rs_summary->approved_by;
-        // $approved_by = User::where('id', $approved_id)->first();
-
-
-
-        $picker_id = $rs_summary->picked_by;
-        $picked_by = User::where('id', $picker_id)->first();
-        // dd($approved_by);
-        $prepared_by_details = User::where('status', '1')
-            ->where('id', Auth::id())
-            ->first();
-
-        $approver = ApproverProcess::where('status', '1')
-            ->where('approver_status', 'approved')
-            ->where('request_id', $rs_summary->id)
-            ->where('request_type', $rs_summary->rs_type)
-            ->orderByRaw('CAST(approver_sequence AS UNSIGNED) DESC')
-            ->first();
-
-        $approver_details = $approver
-            ? User::where('id', $approver->approver_id)->first()
-            : null;
-
-        return response()->json([
-            'rs_data' => $rs_summary,
-            'rs_itemized' => $rs_itemized,
-            // 'prep_by' => $prep_by,
-            'approved_by' =>  $approver_details->name ?? '',
-            'picked_by' =>  $picked_by,
-            'prepared_by_details' => $prepared_by_details,
-            'approver_details' => $approver_details
-
-        ]);
-    }
-
     public function print_ts(Request $request)
     {
-        $ts_no = $request->ts_no;
-        $rs_no = $request->rs_no;
-        $tdate = Carbon::parse($request->tdate)->format('n/j/Y');
+        $validated = $request->validate([
+            'ts_no' => 'required|string|max:100',
+            'tdate' => 'required|date',
+            'source' => 'required|string|max:255',
+            'destination' => 'required|string|exists:branches,branch_name',
+            'picked_by' => 'nullable|integer|exists:users,id',
+            'packed_by' => 'nullable|integer|exists:users,id',
+            'checked_by' => 'nullable|integer|exists:users,id',
+            'released_by' => 'nullable|integer|exists:users,id',
+            'delivered_by' => 'nullable|integer|exists:users,id',
+            'received_by' => 'nullable|integer|exists:users,id',
+            'items' => 'required|array|min:1|max:500',
+            'items.*.mcode' => 'required|string|exists:billp_tmp,prod_c',
+            'items.*.model_name' => 'nullable|string|max:255',
+            'items.*.final_qty' => 'required|numeric|gt:0',
+            'items.*.serial_numbers' => 'nullable|array',
+            'items.*.serial_numbers.*.mcode' => 'required|string|exists:billp_tmp,prod_c',
+            'items.*.serial_numbers.*.serial_number' => 'required|string|max:255',
+        ]);
 
-        $items = RS_Itemized::with('serial_item')->where('rs_no', $rs_no)->get();
-        $summary = RS_Summary::where('rs_no', $rs_no)->first();
-        $serialized = RS_Serialized::where('rs_no', $rs_no)->get();
-
-        $branch = Branches::where('branch_name', $summary->destination)->first();
-
-
+        $branch = Branches::where('branch_name', $validated['destination'])->first();
         $inputPath = storage_path('app/public/ts_template.xlsx');
+        abort_unless(File::exists($inputPath), 500, 'The Transfer Stock print template is missing.');
         $destinationDir = storage_path('app/public/transfer_stock');
-        $destinationPath = $destinationDir . DIRECTORY_SEPARATOR . 'TS_' . $ts_no . '.xlsx';
-
-        if (!File::isDirectory($destinationDir)) {
-            File::makeDirectory($destinationDir, 0755, true);
-        }
-
+        File::ensureDirectoryExists($destinationDir);
+        $destinationPath = $destinationDir . DIRECTORY_SEPARATOR . 'TS_' . Str::slug($validated['ts_no']) . '.xlsx';
         File::copy($inputPath, $destinationPath);
 
         $spreadsheet = IOFactory::load($destinationPath);
         $sheet = $spreadsheet->getActiveSheet();
+        $date = Carbon::parse($validated['tdate'])->format('n/j/Y');
+        $destinationLabel = $validated['destination'] . ($branch?->branch_desc ? '/' . Str::upper($branch->branch_desc) : '');
+        foreach ([3, 38] as $row) {
+            $sheet->setCellValue('H' . $row, $validated['ts_no']);
+            $sheet->setCellValue('A' . $row, $destinationLabel);
+            $sheet->setCellValue('D' . $row, $branch?->branch_code ?? '');
+        }
+        foreach ([4, 39] as $row) $sheet->setCellValue('H' . $row, $date);
 
-        $sheet->setCellValue('H3', $ts_no);
-        $sheet->setCellValue('H38', $ts_no);
-
-        $sheet->setCellValue('H4', $tdate);
-        $sheet->setCellValue('H39', $tdate);
-
-        $sheet->setCellValue('A3', $summary->destination . "/" . Str::upper($branch->branch_desc));
-        $sheet->setCellValue('A38', $summary->destination . "/" .  Str::upper($branch->branch_desc));
-
-        $sheet->setCellValue('D3', $branch->branch_code);
-        $sheet->setCellValue('D38', $branch->branch_code);
-
-
-        $start = 8;
-
-        // foreach ($items as $item) {
-        //     $sheet->setCellValue('A' . $start, $item->final_qty);
-        //     $sheet->setCellValue('B' . $start, $item->mcode);
-        //     $sheet->setCellValue('C' . $start, $item->model_name);
-        //     $sheet->setCellValue('F' . $start, $item->serial_item->serial_number);
-        //     if ($item->final_qty >= 0) {
-        //         $sheet->setCellValue('G' . $start, 'STS');
-        //     } else if ($item->final_qty < 0) {
-        //         $sheet->setCellValue('G' . $start, 'PULL OUT');
-        //     }
-        //     $start++;
-        // }
-
-        foreach ($items as $item) {
-            $sheet->setCellValue('A' . $start, $item->final_qty);
-            $sheet->setCellValue('B' . $start, $item->mcode);
-            $sheet->setCellValue('C' . $start, $item->model_name);
-
-            // Get all serial numbers
-            $serialNumbers = $item->serial_item
-                ->pluck('serial_number')
-                ->implode(', ');
-
-            $sheet->setCellValue('F' . $start, $serialNumbers);
-
-            if ($item->final_qty >= 0) {
-                $sheet->setCellValue('G' . $start, 'STS');
-            } else {
-                $sheet->setCellValue('G' . $start, 'PULL OUT');
+        foreach ([8, 43] as $start) {
+            foreach ($validated['items'] as $index => $item) {
+                $row = $start + $index;
+                $sheet->setCellValue('A' . $row, $item['final_qty']);
+                $sheet->setCellValue('B' . $row, $item['mcode']);
+                $sheet->setCellValue('C' . $row, $item['model_name'] ?? '');
+                $sheet->setCellValue('F' . $row, collect($item['serial_numbers'] ?? [])->pluck('serial_number')->filter()->implode(', '));
+                $sheet->setCellValue('G' . $row, 'STS');
             }
-
-            $start++;
         }
 
-        // foreach ($serialized as $serialized_rs) {
-        //     $sheet->setCellValue('F' . $start, $serialized_rs->serial_number);
-        //     $start++;
-        // }
-
-
-        $start2 = 43;
-        // foreach ($items as $item) {
-        //     $sheet->setCellValue('A' . $start2, $item->final_qty);
-        //     $sheet->setCellValue('B' . $start2, $item->mcode);
-        //     $sheet->setCellValue('C' . $start2, $item->model_name);
-        //     if ($item->final_qty >= 0) {
-        //         $sheet->setCellValue('G' . $start2, 'STS');
-        //     } else if ($item->final_qty < 0) {
-        //         $sheet->setCellValue('G' . $start2, 'PULL OUT');
-        //     }
-        //     $start2++;
-        // }
-        foreach ($items as $item) {
-            $sheet->setCellValue('A' . $start2, $item->final_qty);
-            $sheet->setCellValue('B' . $start2, $item->mcode);
-            $sheet->setCellValue('C' . $start2, $item->model_name);
-
-            // Get all serial numbers
-            $serialNumbers = $item->serial_item
-                ->pluck('serial_number')
-                ->implode(', ');
-
-            $sheet->setCellValue('F' . $start2, $serialNumbers);
-
-            if ($item->final_qty >= 0) {
-                $sheet->setCellValue('G' . $start2, 'STS');
-            } else {
-                $sheet->setCellValue('G' . $start2, 'PULL OUT');
-            }
-
-            $start2++;
+        $sheet->setCellValue('G26', 'DOC#' . $validated['ts_no']);
+        $sheet->setCellValue('G61', 'DOC#' . $validated['ts_no']);
+        $sheet->setCellValue('G25', $validated['source']);
+        $sheet->setCellValue('G60', $validated['source']);
+        foreach ([['picked_by', 'B28', 'B63'], ['prepared_by', 'B30', 'B65'], ['approved_by', 'B32', 'B67'], ['released_by', 'E28', 'E63'], ['checked_by', 'E32', 'E67'], ['delivered_by', 'H28', 'H63'], ['received_by', 'H32', 'H67']] as [$field, $cell1, $cell2]) {
+            $name = $field === 'prepared_by'
+                ? Auth::user()?->name
+                : (isset($validated[$field]) ? User::whereKey($validated[$field])->value('name') : '');
+            $sheet->setCellValue($cell1, $name ?? '');
+            $sheet->setCellValue($cell2, $name ?? '');
         }
 
-        $sheet->setCellValue('G26', 'RS#' . $rs_no);
-        $sheet->setCellValue('G61', 'RS#' . $rs_no);
-
-        $sheet->setCellValue('G25', $summary->source);
-        $sheet->setCellValue('G60', $summary->source);
-
-        $sheet->setCellValue('B28', $request->picked_by);
-        $sheet->setCellValue('B63', $request->picked_by);
-
-
-        $sheet->setCellValue('B30', $request->prepared_by);
-        $sheet->setCellValue('B65', $request->prepared_by);
-
-        $sheet->setCellValue('B32', $request->approved_by);
-        $sheet->setCellValue('B67', $request->approved_by);
-
-        $sheet->setCellValue('E28', $request->released_by);
-        $sheet->setCellValue('E63', $request->released_by);
-
-        $sheet->setCellValue('E32', $request->checked_by);
-        $sheet->setCellValue('E67', $request->checked_by);
-
-        $sheet->setCellValue('H28', $request->delivered_by);
-        $sheet->setCellValue('H63', $request->delivered_by);
-
-        $sheet->setCellValue('H32', $request->received_by);
-        $sheet->setCellValue('H67', $request->received_by);
-
-        $sheet->getStyle(
-            $sheet->calculateWorksheetDimension()
-        )->getFont()->setName('Arial Narrow');
-
+        $sheet->getStyle($sheet->calculateWorksheetDimension())->getFont()->setName('Arial Narrow');
         $sheet->getPageSetup()->setHorizontalCentered(true);
+        $sheet->getPageMargins()->setTop(0.25)->setRight(0.5)->setBottom(0.5)->setLeft(0.35);
+        IOFactory::createWriter($spreadsheet, 'Xlsx')->save($destinationPath);
 
-        $sheet->getPageMargins()
-            ->setTop(0.25)      // in inches
-            ->setRight(0.5)
-            ->setBottom(0.5)
-            ->setLeft(0.35);
-        $writer = IOFactory::createWriter($spreadsheet, 'Xlsx');
-        $writer->save($destinationPath);
-
-        $filename = 'TS_' . $ts_no . '.pdf';
+        $filename = 'TS_' . Str::slug($validated['ts_no']) . '.pdf';
         $outputDir = storage_path('app/public');
         $outputPath = $outputDir . DIRECTORY_SEPARATOR . $filename;
-
-        $sofficePath = '"C:\Program Files\LibreOffice\program\soffice.exe"';
-
-        $command = $sofficePath . ' --headless --convert-to pdf --outdir '
-            . escapeshellarg($outputDir) . ' '
-            . escapeshellarg($destinationPath);
-
+        $sofficePath = '"C:\\Program Files\\LibreOffice\\program\\soffice.exe"';
+        $command = $sofficePath . ' --headless --convert-to pdf --outdir ' . escapeshellarg($outputDir) . ' ' . escapeshellarg($destinationPath);
         exec($command . ' 2>&1', $output, $returnCode);
-
         if ($returnCode !== 0 || !file_exists($outputPath)) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Conversion failed.',
-                'debug' => $output,
-            ], 500);
+            return response()->json(['success' => false, 'message' => 'Conversion failed.', 'debug' => $output], 500);
         }
 
-        rename($outputPath, $outputPath);
-
-        return response()->json([
-            'success' => true,
-            'message' => 'PDF generated successfully.',
-            'url' => asset('storage/' . $filename),
-        ]);
+        return response()->json(['success' => true, 'message' => 'PDF generated successfully.', 'url' => asset('storage/' . $filename)]);
     }
-
-
-    public function display_serialized_items(Request $request)
-    {
-        $serialized_items = RS_Serialized::where('rs_id', $request->rs_id1)
-            ->where('rs_no', $request->rs_no1)
-            ->where('mcode', $request->mcode)
-            ->where('status', '1')
-            ->get();
-
-        return response()->json([
-            'data' => $serialized_items
-        ]);
-    }
-
-    // public function save_intransit_ts(Request $request)
-    // {
-    //     // dd($request->all());
-
-    //     $ts_sum = TransferStockSummary::create([
-    //         'rs_id'  => $request->rs_id,
-    //         'rs_no'  => $request->rs_no,
-    //         'date_process'  => $request->tdate,
-    //         'ship_from'  => $request->tdate,
-    //         'ship_to'  => $request->tdate,
-    //         'doc_id'  => $request->tdate,
-    //         'doc_ref'  => $request->tdate,
-    //         'prepared_by'  => $request->tdate,
-    //         'picked_by'  => $request->tdate,
-    //         'packed_by'  => $request->tdate,
-    //         'checked_by'  => $request->tdate,
-    //         'released_by'  => $request->tdate,
-    //         'delivered_by'  => $request->tdate,
-    //         'received_by'  => $request->tdate,
-    //         'ts_status'  => $request->tdate,
-    //     ]);
-
-    //     if ($ts_sum) {
-    //         foreach ($rs_itemized as $rs_item) {
-    //             $ts_item = TransferStockItemized::create([
-    //                 'rs_id'  => $rs_item->rs_id,
-    //                 'rs_no'  => $rs_item->rs_no,
-    //                 'mcode'  => $rs_item->mcode,
-    //                 'mname'  => $rs_item->model_name,
-    //                 'free_guide'  => $rs_item->free_guide,
-    //                 'qty'  => $rs_item->qty,
-    //                 'final_qty'  => $rs_item->final_qty,
-    //                 'unit_price'  => $rs_item->unit_price,
-    //                 'srp'  => $rs_item->srp,
-    //                 'lc'  => $rs_item->lc,
-    //                 'wa'  => $rs_item->wa,
-    //                 'ap'  => $rs_item->ap,
-    //             ]);
-    //         }
-    //     }
-    // }
-
-
 
     public function save_intransit_ts(Request $request)
     {
-        $request->validate([
-            'rs_id'            => 'required',
-            'rs_no'            => 'required',
-            'ts_no'            => 'required',
-            'rs_itemized'      => 'required|array|min:1',
-            'rs_itemized_data' => 'required|array|min:1',
-        ]);
-
-        // Source rows keyed by mcode, and the mcodes that were actually filled in
-        $dataByMcode = collect($request->rs_itemized_data)->keyBy('mcode');
-        $savedMcodes = collect($request->rs_itemized)->pluck('mcode')->all();
-
-        $rs_serialize = RS_Serialized::where('status', '1')
-            ->where('rs_id', $request->rs_id)
-            ->where('rs_no', $request->rs_no)
-            ->whereIn('mcode', $savedMcodes)
-            ->get();
-
-        DB::beginTransaction();
-
-        try {
-
-            $ts_sum = TransferStockSummary::create([
-                'rs_id'        => $request->rs_id,
-                'rs_no'        => $request->rs_no,
-                'ts_no'        => $request->ts_no,
-                'date_process' => $request->tdate,
-                'ship_from'    => $request->source,
-                'ship_to'      => $request->destination,
-                'doc_id'       => $request->ts_no,
-                'doc_ref'      => $request->doc_ref,
-                'prepared_by'  => $request->prepared_by_id,
-                'approved_by'  => $request->approved_by_id,
-                'picked_by'    => $request->picked_by,
-                'packed_by'    => $request->packed_by,
-                'checked_by'   => $request->checked_by,
-                'released_by'  => $request->released_by,
-                'delivered_by' => $request->delivered_by,
-                'received_by'  => $request->received_by,
-                'remarks'      => $request->remarks,
-                'ts_status'    => 'In Transit',
-            ]);
-
-            RS_Summary::where('status', '1')
-                ->where('rs_type', 'TS')
-                ->where('id', $request->rs_id)
-                ->where('rs_no', $request->rs_no)
-                ->update([
-                    'rs_status' => 'Done TS',
-                ]);
-
-            foreach ($request->rs_itemized as $form) {
-
-                $rs_item = $dataByMcode->get($form['mcode']);
-
-                if (!$rs_item) {
-                    continue; // no matching source row
+        $items = $request->input('items', []);
+        foreach ($items as &$item) {
+            foreach (['unit_price', 'srp', 'lc', 'wa', 'ap'] as $priceField) {
+                if (isset($item[$priceField])) {
+                    $item[$priceField] = str_replace(',', '', trim((string) $item[$priceField]));
                 }
-
-                // Skip blank final qty (server-side safety net)
-                if (!isset($form['final_qty']) || trim($form['final_qty']) === '') {
-                    continue;
-                }
-
-                TransferStockItemized::create([
-                    'ts_id'      => $ts_sum->id,
-                    'ts_no'      => $ts_sum->ts_no,
-                    'rs_id'      => $rs_item['rs_id'],
-                    'rs_no'      => $rs_item['rs_no'],
-                    'mcode'      => $rs_item['mcode'],
-                    'mname'      => $rs_item['model_name'],
-                    'box_no'     => $form['box_no'] ?? null,
-                    'free_guide' => $form['free_guide'] ?? $rs_item['free_guide'],
-                    'qty'        => $form['qty'] ?? $rs_item['qty'],
-                    'final_qty'  => $form['final_qty'],
-                    'unit_price' => $form['unit_price'] ?? $rs_item['unit_price'],
-                    'srp'        => $rs_item['srp'],
-                    'lc'         => $rs_item['lc'],
-                    'wa'         => $rs_item['wa'],
-                    'ap'         => $rs_item['ap'],
-                ]);
             }
-
-            foreach ($rs_serialize as $serialized_rs) {
-                TransferStockSerialized::create([
-                    'ts_id'         => $ts_sum->id,
-                    'ts_no'         => $ts_sum->ts_no,
-                    'rs_no'         => $request->rs_no,
-                    'rs_id'         => $request->rs_id,
-                    'mcode'         => $serialized_rs['mcode'],
-                    'serial_number' => $serialized_rs['serial_number'],
-                ]);
-            }
-
-            DB::commit();
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Transfer Stock successfully saved!'
-            ]);
-        } catch (\Exception $e) {
-
-            DB::rollBack();
-
-            return response()->json([
-                'success' => false,
-                'message' => $e->getMessage()
-            ], 500);
         }
-    }
+        unset($item);
+        $request->merge(['items' => $items]);
 
-    public function save_serialized(Request $request)
-    {
-
-        // dd($request->all());
-        // return;
-        $request->validate([
-            'serialized_items' => 'required|array|min:1',
-            'serialized_items.*.id' => 'nullable|integer',
-            'serialized_items.*.rs_id' => 'required',
-            'serialized_items.*.rs_no' => 'required',
-            'serialized_items.*.mcode' => 'required',
-            'serialized_items.*.final_qty' => 'required|integer|min:0',
-            'serialized_items.*.serial_number' => 'nullable|string|max:255',
+        $validated = $request->validate([
+            'ts_no' => 'required|string|max:100|unique:transfer_stock_summaries,ts_no',
+            'tdate' => 'required|date',
+            'source' => 'required|string|max:255',
+            'destination' => 'required|string|exists:branches,branch_name',
+            'doc_ref' => 'nullable|string|max:255',
+            'remarks' => 'nullable|string|max:1000',
+            'picked_by' => 'required_if:ts_status,In Transit|nullable|integer|exists:users,id',
+            'packed_by' => 'required_if:ts_status,In Transit|nullable|integer|exists:users,id',
+            'checked_by' => 'required_if:ts_status,In Transit|nullable|integer|exists:users,id',
+            'released_by' => 'required_if:ts_status,In Transit|nullable|integer|exists:users,id',
+            'delivered_by' => 'required_if:ts_status,In Transit|nullable|integer|exists:users,id',
+            'received_by' => 'required_if:ts_status,In Transit|nullable|integer|exists:users,id',
+            'ts_status' => 'required|in:Draft,In Transit',
+            'items' => 'required|array|min:1|max:500',
+            'items.*.mcode' => 'required|string|exists:billp_tmp,prod_c',
+            'items.*.model_name' => 'nullable|string|max:255',
+            'items.*.free_guide' => 'nullable|string|max:255',
+            'items.*.box_no' => 'nullable|string|max:100',
+            'items.*.qty' => 'required|integer|min:1',
+            'items.*.final_qty' => 'required|numeric|gt:0',
+            'items.*.unit_price' => 'nullable|numeric|gte:0',
+            'items.*.srp' => 'nullable|numeric|gte:0',
+            'items.*.lc' => 'nullable|numeric|gte:0',
+            'items.*.wa' => 'nullable|numeric|gte:0',
+            'items.*.ap' => 'nullable|numeric|gte:0',
+            'items.*.serial_numbers' => 'nullable|array',
+            'items.*.serial_numbers.*.mcode' => 'required|string|exists:billp_tmp,prod_c',
+            'items.*.serial_numbers.*.serial_number' => 'required|string|max:255',
         ]);
 
-        DB::beginTransaction();
+        foreach ($validated['items'] as $index => $item) {
+            if ((float) $item['final_qty'] > (float) $item['qty']) {
+                return response()->json([
+                    'message' => 'Final Qty cannot exceed Qty for item row ' . ($index + 1) . '.',
+                    'errors' => ['items.' . $index . '.final_qty' => ['Final Qty cannot exceed Qty.']],
+                ], 422);
+            }
+        }
 
-        try {
+        $summary = DB::transaction(function () use ($validated) {
+            $summary = TransferStockSummary::create([
+                'rs_id' => null,
+                'rs_no' => null,
+                'ts_no' => $validated['ts_no'],
+                'date_process' => $validated['tdate'],
+                'ship_from' => $validated['source'],
+                'ship_to' => $validated['destination'],
+                'doc_id' => $validated['ts_no'],
+                'doc_ref' => $validated['doc_ref'] ?? null,
+                'prepared_by' => Auth::id(),
+                'approved_by' => null,
+                'picked_by' => $validated['picked_by'] ?? null,
+                'packed_by' => $validated['packed_by'] ?? null,
+                'checked_by' => $validated['checked_by'] ?? null,
+                'released_by' => $validated['released_by'] ?? null,
+                'delivered_by' => $validated['delivered_by'] ?? null,
+                'received_by' => $validated['received_by'] ?? null,
+                'remarks' => $validated['remarks'] ?? null,
+                'ts_status' => $validated['ts_status'],
+            ]);
 
-            $items = $request->serialized_items;
-            $firstItem = $items[0];
-
-            // Update final quantity
-            RS_Itemized::where('status', '1')
-                ->where('rs_id', $firstItem['rs_id'])
-                ->where('rs_no', $firstItem['rs_no'])
-                ->where('mcode', $firstItem['mcode'])
-                ->update([
-                    'final_qty' => $firstItem['final_qty'],
-                    'box_no' => $firstItem['box_no'],
+            foreach ($validated['items'] as $item) {
+                $product = BillPTMP::where('prod_c', $item['mcode'])->first();
+                $tsItem = TransferStockItemized::create([
+                    'ts_id' => $summary->id,
+                    'ts_no' => $summary->ts_no,
+                    'mcode' => $item['mcode'],
+                    'mname' => $item['model_name'] ?? $product?->prod_n,
+                    'box_no' => $item['box_no'] ?? null,
+                    'free_guide' => $item['free_guide'] ?? $product?->free,
+                    'qty' => $item['qty'],
+                    'final_qty' => $item['final_qty'],
+                    'unit_price' => $item['unit_price'] ?? 0,
+                    'srp' => $item['srp'] ?? $product?->pc_pa,
+                    'lc' => $item['lc'] ?? $product?->pc_lc,
+                    'wa' => $item['wa'] ?? $product?->pc_wa,
+                    'ap' => $item['ap'] ?? 0,
                 ]);
 
-            // Deactivate all existing serialized records
-            RS_Serialized::where('rs_id', $firstItem['rs_id'])
-                ->where('rs_no', $firstItem['rs_no'])
-                ->where('mcode', $firstItem['mcode'])
-                ->where('status', '1')
-                ->update([
-                    'status' => '0',
-                ]);
-
-            // Save submitted serialized records
-            foreach ($items as $item) {
-
-                if (!empty($item['id'])) {
-
-                    // Reactivate and update existing record
-                    RS_Serialized::where('id', $item['id'])
-                        ->where('rs_id', $item['rs_id'])
-                        ->where('rs_no', $item['rs_no'])
-                        ->where('mcode', $item['mcode'])
-                        ->update([
-                            'serial_number' => $item['serial_number'],
-                            'status' => '1',
-                        ]);
-                } else {
-
-                    // Insert new serialized record
-                    RS_Serialized::create([
-                        'rs_id' => $item['rs_id'],
-                        'rs_no' => $item['rs_no'],
-                        'mcode' => $item['mcode'],
-                        'serial_number' => $item['serial_number'],
-                        'status' => '1',
+                foreach ($item['serial_numbers'] ?? [] as $serial) {
+                    $serialNumber = trim((string) ($serial['serial_number'] ?? ''));
+                    if ($serialNumber === '' || $serialNumber === 'Not applicable') {
+                        continue;
+                    }
+                    TransferStockSerialized::create([
+                        'ts_id' => $summary->id,
+                        'ts_no' => $summary->ts_no,
+                        'mcode' => $serial['mcode'] ?? $tsItem->mcode,
+                        'serial_number' => $serialNumber,
                     ]);
                 }
             }
 
-            DB::commit();
+            return $summary;
+        }, 3);
 
-            return response()->json([
-                'success' => true,
-                'message' => 'Serial numbers successfully saved!',
-            ]);
-        } catch (\Throwable $e) {
-
-            DB::rollBack();
-
-            return response()->json([
-                'success' => false,
-                'message' => 'Failed to save serial numbers.',
-                'error' => $e->getMessage()
-            ], 500);
-        }
+        return response()->json([
+            'success' => true,
+            'message' => 'Transfer Stock ' . strtolower($summary->ts_status) . ' successfully saved.',
+            'ts_id' => $summary->id,
+            'ts_no' => $summary->ts_no,
+        ]);
     }
-
 
     public function display_ts_monitoring(Request $request)
     {
@@ -619,10 +327,6 @@ class TSFormController extends Controller
 
         $data = TransferStockItemized::where('status', '1')
             ->where('ts_id', $request->ts_id)
-            ->whereHas('itemSerialized', function ($query) {
-                $query->where('status', '1')
-                    ->whereColumn('transfer_stock_serializeds.mcode', 'transfer_stock_itemizeds.mcode');
-            })
             ->with([
                 'itemSerialized' => function ($query) {
                     $query->where('status', '1');
