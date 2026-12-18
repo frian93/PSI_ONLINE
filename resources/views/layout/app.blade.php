@@ -21,6 +21,44 @@
             --sidebar-collapsed: 64px;
         }
 
+        /* Keep SweetAlert2 dialogs consistent across every page. */
+        .swal2-popup:not(.swal2-toast) {
+            width: min(32rem, calc(100vw - 2rem)) !important;
+            padding: 1.5rem !important;
+            border-radius: 1rem !important;
+            font-family: inherit !important;
+            box-shadow: 0 1rem 3rem rgba(15, 23, 42, 0.18) !important;
+        }
+
+        .swal2-popup:not(.swal2-toast) .swal2-title {
+            padding: 0.25rem 0 0 !important;
+            color: #1f2937 !important;
+            font-size: 1.25rem !important;
+            font-weight: 700 !important;
+        }
+
+        .swal2-popup:not(.swal2-toast) .swal2-html-container {
+            margin: 0.75rem 0 0 !important;
+            color: #4b5563 !important;
+            font-size: 0.95rem !important;
+            line-height: 1.5 !important;
+        }
+
+        .swal2-popup:not(.swal2-toast) .swal2-actions {
+            gap: 0.5rem !important;
+            margin: 1.25rem 0 0 !important;
+        }
+
+        .swal2-popup:not(.swal2-toast) .swal2-styled {
+            min-height: 2.5rem !important;
+            margin: 0 !important;
+            padding: 0.6rem 1rem !important;
+            border-radius: 0.5rem !important;
+            font-size: 0.875rem !important;
+            font-weight: 600 !important;
+            box-shadow: none !important;
+        }
+
         body {
             display: flex;
             min-height: 100vh;

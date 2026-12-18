@@ -8,6 +8,7 @@ use App\Models\Position;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Yajra\DataTables\Facades\DataTables;
@@ -63,33 +64,59 @@ class UserController extends Controller
         $validated = $request->validate([
             'lookup_id' => 'nullable|integer|exists:approver_lookups,id',
             'requestor_id' => 'required|integer|exists:users,id',
-            'approver_id' => 'required|integer|different:requestor_id|exists:users,id',
-            'approver_sequence' => 'required|integer|min:1|max:99',
+            'approvers' => 'required|array|min:1|max:99',
+            'approvers.*.approver_id' => 'required|integer|distinct|exists:users,id',
+            'approver_sequence' => 'required_with:lookup_id|nullable|integer|min:1|max:99',
             'status' => 'required|in:0,1',
         ]);
 
-        $duplicate = ApproverLookup::where('requestor_id', $validated['requestor_id'])
-            ->where('approver_sequence', $validated['approver_sequence'])
-            ->when($validated['lookup_id'] ?? null, fn ($query, $id) => $query->where('id', '!=', $id))
-            ->exists();
+        $approverIds = collect($validated['approvers'])->pluck('approver_id');
+        if ($approverIds->contains(fn ($id) => (int) $id === (int) $validated['requestor_id'])) {
+            return response()->json([
+                'message' => 'A user cannot be their own approver.',
+                'errors' => ['approvers' => ['Choose a different user as the approver.']],
+            ], 422);
+        }
 
-        if ($duplicate) {
+        if (isset($validated['lookup_id']) && ApproverLookup::where('requestor_id', $validated['requestor_id'])
+            ->where('approver_sequence', $validated['approver_sequence'])
+            ->where('id', '!=', $validated['lookup_id'])
+            ->exists()) {
             return response()->json([
                 'message' => 'That user already has an approver assigned to this sequence.',
                 'errors' => ['approver_sequence' => ['Choose a sequence that is not already assigned for this user.']],
             ], 422);
         }
 
-        $lookup = isset($validated['lookup_id'])
-            ? ApproverLookup::findOrFail($validated['lookup_id'])
-            : new ApproverLookup();
-        $lookup->requestor_id = $validated['requestor_id'];
-        $lookup->approver_id = $validated['approver_id'];
-        $lookup->approver_sequence = $validated['approver_sequence'];
-        $lookup->status = $validated['status'];
-        $lookup->save();
+        DB::transaction(function () use ($validated) {
+            if (isset($validated['lookup_id'])) {
+                $lookup = ApproverLookup::whereKey($validated['lookup_id'])
+                    ->where('requestor_id', $validated['requestor_id'])
+                    ->firstOrFail();
+                $lookup->approver_id = $validated['approvers'][0]['approver_id'];
+                $lookup->approver_sequence = $validated['approver_sequence'];
+                $lookup->status = $validated['status'];
+                $lookup->save();
+                return;
+            }
 
-        return response()->json(['status' => 'success', 'text' => 'Approver assignment saved.']);
+            ApproverLookup::where('requestor_id', $validated['requestor_id'])->delete();
+            $now = now();
+            $rows = collect($validated['approvers'])->values()->map(fn ($approver, $index) => [
+                'requestor_id' => $validated['requestor_id'],
+                'approver_id' => $approver['approver_id'],
+                'approver_sequence' => $index + 1,
+                'status' => $validated['status'],
+                'created_at' => $now,
+                'updated_at' => $now,
+            ])->all();
+            ApproverLookup::insert($rows);
+        });
+
+        $message = isset($validated['lookup_id'])
+            ? 'Approver assignment updated.'
+            : 'Approval chain saved with ' . count($validated['approvers']) . ' approver(s).';
+        return response()->json(['status' => 'success', 'text' => $message]);
     }
 
     public function display_users()

@@ -136,7 +136,8 @@
     <div class="card border mt-4">
         <div class="card-header bg-light">
             <b><i class="bi bi-person-check me-1"></i> User Approver Setup</b>
-            <div class="small text-muted">Assign one or more approvers to an existing user in approval order.</div>
+            <div class="small text-muted">Build an approval chain with as many sequential approvers as needed.</div>
+            <div class="small text-muted">Saving a new chain replaces the selected user’s current chain.</div>
         </div>
         <div class="card-body">
             <form id="user_approver_form" class="row g-2 align-items-end mb-3">
@@ -151,32 +152,37 @@
                         @endforeach
                     </select>
                 </div>
+                <input type="hidden" id="approver_sequence" name="approver_sequence" value="1">
                 <div class="col-md-3">
-                    <label for="approver_id" class="form-label">Approver</label>
-                    <select class="form-select form-select-sm" id="approver_id" name="approver_id" required>
-                        <option value="">Select approver</option>
-                        @foreach ($users as $user)
-                            <option value="{{ $user->id }}">{{ $user->name }} ({{ $user->email }})</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="col-md-2">
-                    <label for="approver_sequence" class="form-label">Approval Sequence</label>
-                    <input type="number" min="1" max="99" class="form-control form-control-sm"
-                        id="approver_sequence" name="approver_sequence" value="1" required>
-                </div>
-                <div class="col-md-2">
                     <label for="approver_status" class="form-label">Status</label>
                     <select class="form-select form-select-sm" id="approver_status" name="status" required>
                         <option value="1">Active</option>
                         <option value="0">Inactive</option>
                     </select>
                 </div>
-                <div class="col-md-2 d-flex gap-2">
-                    <button type="submit" class="btn btn-dark btn-sm" id="save_user_approver">Save Approver</button>
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="button" class="btn btn-outline-dark btn-sm" id="add_approver_row"><i class="bi bi-plus-lg"></i> Add approver</button>
+                    <button type="submit" class="btn btn-dark btn-sm" id="save_user_approver">Save Approval Chain</button>
                     <button type="button" class="btn btn-outline-secondary btn-sm d-none" id="cancel_user_approver_edit">Cancel</button>
                 </div>
+                <div class="col-12" id="approver_rows" aria-live="polite"></div>
             </form>
+
+            <template id="approver_row_template">
+                <div class="approver-row row g-2 align-items-end mb-2">
+                    <div class="col-auto"><span class="badge text-bg-secondary approver-step">1</span></div>
+                    <div class="col-md-6">
+                        <label class="form-label approver-label">Approver 1</label>
+                        <select class="form-select form-select-sm approver-select" required>
+                            <option value="">Select approver</option>
+                            @foreach ($users as $user)
+                                <option value="{{ $user->id }}">{{ $user->name }} ({{ $user->email }})</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-auto"><button type="button" class="btn btn-outline-danger btn-sm remove-approver-row" aria-label="Remove approver"><i class="bi bi-trash"></i></button></div>
+                </div>
+            </template>
 
             <div class="table-responsive">
                 <table class="table table-bordered table-sm" id="user_approvers_table" style="width:100%">
@@ -461,6 +467,45 @@
                 ]
             });
 
+            function renumberApproverRows() {
+                $('#approver_rows .approver-row').each(function(index) {
+                    const number = index + 1;
+                    $(this).find('.approver-step').text(number);
+                    $(this).find('.approver-label').text('Approver ' + number);
+                    $(this).find('.approver-select').attr('name', 'approvers[' + index + '][approver_id]');
+                });
+            }
+
+            function addApproverRow(selectedApprover = '') {
+                const row = $($('#approver_row_template').html());
+                row.find('.approver-select').val(String(selectedApprover));
+                $('#approver_rows').append(row);
+                renumberApproverRows();
+            }
+
+            function resetApproverForm() {
+                $('#user_approver_form')[0].reset();
+                $('#lookup_id').val('');
+                $('#approver_sequence').val('1');
+                $('#approver_rows').empty();
+                $('#add_approver_row').prop('disabled', false).removeClass('d-none');
+                $('#cancel_user_approver_edit').addClass('d-none');
+                $('#save_user_approver').text('Save Approval Chain');
+                addApproverRow();
+            }
+
+            addApproverRow();
+
+            $('#add_approver_row').on('click', function() {
+                addApproverRow();
+            });
+
+            $('#approver_rows').on('click', '.remove-approver-row', function() {
+                $(this).closest('.approver-row').remove();
+                renumberApproverRows();
+                if (!$('#approver_rows .approver-row').length) addApproverRow();
+            });
+
             $('#user_approver_form').on('submit', function(event) {
                 event.preventDefault();
                 const saveButton = $('#save_user_approver').prop('disabled', true);
@@ -470,11 +515,7 @@
                     data: $(this).serialize(),
                     success: function(response) {
                         approversTable.ajax.reload(null, false);
-                        $('#user_approver_form')[0].reset();
-                        $('#lookup_id').val('');
-                        $('#approver_sequence').val('1');
-                        $('#cancel_user_approver_edit').addClass('d-none');
-                        $('#save_user_approver').text('Save Approver');
+                        resetApproverForm();
                         Swal.fire('Saved', response.text, 'success');
                     },
                     error: function(xhr) {
@@ -488,20 +529,18 @@
             });
 
             $('#cancel_user_approver_edit').on('click', function() {
-                $('#user_approver_form')[0].reset();
-                $('#lookup_id').val('');
-                $('#approver_sequence').val('1');
-                $(this).addClass('d-none');
-                $('#save_user_approver').text('Save Approver');
+                resetApproverForm();
             });
 
             $('#user_approvers_table').on('click', '.edit-user-approver', function() {
                 const button = $(this);
+                $('#approver_rows').empty();
                 $('#lookup_id').val(button.data('id'));
                 $('#requestor_id').val(button.data('requestor'));
-                $('#approver_id').val(button.data('approver'));
                 $('#approver_sequence').val(button.data('sequence'));
                 $('#approver_status').val(String(button.data('status')));
+                addApproverRow(button.data('approver'));
+                $('#add_approver_row').prop('disabled', true).addClass('d-none');
                 $('#save_user_approver').text('Update Approver');
                 $('#cancel_user_approver_edit').removeClass('d-none');
                 document.getElementById('user_approver_form').scrollIntoView({ behavior: 'smooth', block: 'center' });
