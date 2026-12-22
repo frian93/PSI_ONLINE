@@ -1088,7 +1088,7 @@ $endYear = now()->year;
         //     // let the browser continue the normal form submission
         // });
 
-        $('#dscrr-form').on('submit', function(e) {
+        $('#dscrr-form').on('submit', async function(e) {
             e.preventDefault();
 
             const totalIssues = (lastBlocks || []).reduce(
@@ -1097,11 +1097,16 @@ $endYear = now()->year;
             );
 
             if (totalIssues > 0) {
-                const proceed = confirm(
-                    `This file has ${totalIssues} validation issue(s) highlighted in red. Upload anyway?`
-                );
+                const confirmation = await Swal.fire({
+                    icon: 'warning',
+                    title: 'Validation issues found',
+                    text: `This file has ${totalIssues} validation issue(s) highlighted in red. Upload anyway?`,
+                    showCancelButton: true,
+                    confirmButtonText: 'Upload anyway',
+                    cancelButtonText: 'Cancel'
+                });
 
-                if (!proceed) {
+                if (!confirmation.isConfirmed) {
                     return;
                 }
             }

@@ -539,7 +539,7 @@
 
                     } else {
                         // fallback - shouldn't normally hit this since 'not bundled' still returns a components array
-                        alert(response.message || 'Unable to process bundle.');
+                        Swal.fire({ icon: 'error', title: 'Unable to process bundle', text: response.message || 'Unable to process bundle.' });
                     }
 
                     serializedTable.draw();

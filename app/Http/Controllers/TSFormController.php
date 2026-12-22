@@ -47,6 +47,12 @@ class TSFormController extends Controller
         ]);
         $term = trim($validated['q'] ?? '');
 
+        $columns = BillPTMP::mcodePickerColumns();
+        $fields = array_values(array_unique(array_merge(
+            array_column($columns, 'field'),
+            ['serial']
+        )));
+
         $products = BillPTMP::query()
             ->when($term !== '', function ($query) use ($term) {
                 $query->where(function ($search) use ($term) {
@@ -56,17 +62,10 @@ class TSFormController extends Controller
                 });
             })
             ->orderBy('prod_c')
-            ->limit(100)
-            ->get([
-                'prod_c', 'prod_cn', 'prodbrandn', 'prod_n', 'free',
-                'pc_rp', 'pc_pa', 'pc_lc', 'pc_wa', 'pc_pd', 'pc_fc', 'nwf',
-                'sprd', 'billptmp_status', 'pi_imp_lv', 'act', 'ly_purc', 'sly_q',
-                'pi_byear', 'pi_yqa', 'pi_uq', 'prod_d', 'bundled', 'serial',
-                'sku1', 'sku1q', 'sku2', 'sku2q', 'sku3', 'sku3q',
-                'sku4', 'sku4q', 'sku5', 'sku5q', 'sku6', 'sku6q',
-            ]);
+            ->limit(25)
+            ->get($fields);
 
-        return response()->json(['data' => $products]);
+        return response()->json(['columns' => $columns, 'data' => $products]);
     }
 
     public function show_ts_monitoring()

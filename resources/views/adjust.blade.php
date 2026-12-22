@@ -610,7 +610,7 @@
                         });
 
                     } else {
-                        alert(response.message || 'Unable to process bundle.');
+                        Swal.fire({ icon: 'error', title: 'Unable to process bundle', text: response.message || 'Unable to process bundle.' });
                     }
 
                     serializedTable.draw();

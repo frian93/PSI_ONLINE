@@ -58,6 +58,28 @@
             height: 42px;
         }
 
+        .ts-mcode-picker-trigger {
+            width: 24px !important;
+            min-width: 24px !important;
+            height: 24px !important;
+            padding: 0;
+            border: 1px solid #000 !important;
+            border-radius: 4px !important;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #000;
+            background: #fff;
+        }
+
+        .ts-mcode-picker-trigger .ts-mcode-arrow {
+            width: 0;
+            height: 0;
+            border-top: 4px solid #000;
+            border-right: 3px solid transparent;
+            border-left: 3px solid transparent;
+        }
+
         @page {
             size: legal;
             margin-top: 0.25in;
@@ -262,7 +284,7 @@
                 <tr>
                     <th style="width: 50px;">No.</th>
                     <th style="width: 75px;">BoxNo</th>
-                    <th style="width: 15%;">MCode</th>
+                    <th style="width: 10%;">MCode</th>
                     <th>Model Name</th>
                     <th>Free Guide</th>
                     <th style="width: 100px; min-width: 100px;">Qty</th>
@@ -337,12 +359,7 @@
                     <div class="table-responsive" style="max-height:65vh">
                         <table class="table table-sm table-bordered table-hover align-middle mb-0" id="mcode_picker_table" style="min-width:2800px;font-size:.76rem">
                             <thead class="table-light sticky-top">
-                                <tr>
-                                    <th></th>
-                                    @foreach (['CODE', 'NEWCODE', 'BRAND', 'MODEL NAME', 'FREE', 'RP', 'SRP', 'LC', 'WA', 'AP', 'PLFOB', 'PLFOBVAT', 'DP', 'PS', 'PO', 'LV', 'WH', 'PLY', 'SLY', 'BOH_LY', '', 'AFF_LY', 'PROD_D', 'BUNDLE', 'PURCH_FREE', 'SKU1', 'Q1', 'SKU2', 'Q2', 'SKU3', 'Q3', 'SKU4', 'Q4', 'SKU5', 'Q5', 'SKU6', 'Q6'] as $heading)
-                                        <th class="text-nowrap">{{ $heading }}</th>
-                                    @endforeach
-                                </tr>
+                                <tr><th class="text-nowrap">Select</th></tr>
                             </thead>
                             <tbody></tbody>
                         </table>
@@ -385,26 +402,18 @@
                 type: 'GET',
                 data: { q: term },
                 success: function(response) {
+                    const $head = $('#mcode_picker_table thead tr').empty();
                     const $body = $('#mcode_picker_table tbody').empty();
+                    const rowsFragment = document.createDocumentFragment();
+                    (response.columns || []).forEach(column => $('<th class="text-nowrap">').text(column.label).appendTo($head));
                     (response.data || []).forEach(product => {
-                        const values = [
-                            product.prod_c, product.prod_cn, product.prodbrandn, product.prod_n, product.free,
-                            product.pc_rp, product.pc_pa, product.pc_lc, product.pc_wa, product.pc_pd,
-                            product.pc_fc, product.nwf, product.pc_pd, product.sprd, product.billptmp_status,
-                            product.pi_imp_lv, product.act, product.ly_purc, product.sly_q, product.pi_byear,
-                            product.pi_yqa, product.pi_uq, product.prod_d, product.bundled, product.free,
-                            product.sku1, product.sku1q, product.sku2, product.sku2q, product.sku3, product.sku3q,
-                            product.sku4, product.sku4q, product.sku5, product.sku5q, product.sku6, product.sku6q
-                        ];
-                        const $row = $('<tr>');
-                        $('<td class="text-nowrap">').append(
-                            $('<button type="button" class="btn btn-dark btn-sm choose-mcode">Select</button>').data('product', product)
-                        ).appendTo($row);
-                        values.forEach(value => $('<td class="text-nowrap">').text(value ?? '').appendTo($row));
-                        $body.append($row);
+                        const $row = $('<tr class="mcode-option" role="button" tabindex="0" title="Click to select this item">').data('product', product);
+                        (response.columns || []).forEach(column => $('<td class="text-nowrap">').text(product[column.field] ?? '').appendTo($row));
+                        rowsFragment.appendChild($row[0]);
                     });
+                    $body[0].appendChild(rowsFragment);
                     $('#mcode_search_status').text(response.data?.length
-                        ? response.data.length + ' item(s) shown. Refine the search for more specific results.'
+                        ? response.data.length + ' item(s) shown. Refine the search to find a specific item.'
                         : 'No items found.');
                 },
                 error: function(xhr, status) {
@@ -416,7 +425,7 @@
 
         function assignMcodeProduct($row, product) {
             $row.find('.mcode_select').val(product.prod_c);
-            $row.find('.d-mcode-display').val(product.prod_c);
+            $row.find('.d-mcode-display').text(product.prod_c);
             $row.find('.d-model-name').val(product.prod_n || '');
             $row.find('.d-free-guide').val(product.free || '');
             $row.find('.d-unit-price').val(product.pc_rp ?? 0);
@@ -440,7 +449,9 @@
                 $('#mcode_search').trigger('focus');
                 loadMcodeProducts($('#mcode_search').val().trim());
             });
-            $('#mcode_picker_table').on('click', '.choose-mcode', function() {
+            $('#mcode_picker_table').on('click keydown', '.mcode-option', function(event) {
+                if (event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' ') return;
+                if (event.type === 'keydown') event.preventDefault();
                 if (activeMcodeRow) assignMcodeProduct(activeMcodeRow, $(this).data('product'));
                 bootstrap.Modal.getOrCreateInstance(document.getElementById('mcode_picker_modal')).hide();
             });
@@ -459,9 +470,9 @@
                 <td class="row_no"></td>
                 <td><input type="text" class="form-control form-control-sm d-free-box"></td>
                 <td>
-                    <div class="input-group input-group-sm">
-                        <input type="text" class="form-control d-mcode-display" placeholder="Select MCode" readonly>
-                        <button type="button" class="btn btn-outline-dark open-mcode-picker" aria-label="Select MCode"><i class="bi bi-search"></i></button>
+                    <div class="d-flex align-items-center justify-content-between gap-2">
+                        <span class="d-mcode-display mcode_display text-truncate flex-grow-1" title="Select MCode">-- -- --</span>
+                        <button type="button" class="btn ts-mcode-picker-trigger open-mcode-picker" aria-label="Select MCode"><span class="ts-mcode-arrow"></span></button>
                         <input type="hidden" class="mcode_select">
                     </div>
                 </td>

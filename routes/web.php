@@ -83,6 +83,8 @@ Route::get('/show_pricelist', [PriceListController::class, 'show_pricelist'])->n
 Route::post('/upload_pricelist', [PriceListController::class, 'upload_pricelist'])->name('upload_pricelist');
 
 Route::get('/show_billptmp_page', [BillPTmpController::class, 'show_billptmp_page'])->name('show_billptmp_page');
+Route::get('/search_mcode_products', [BillPTmpController::class, 'search_mcode_products'])->name('search_mcode_products');
+Route::get('/masterlist_data', [BillPTmpController::class, 'masterlist_data'])->name('masterlist_data');
 Route::post('/upload_masterlist', [BillPTmpController::class, 'upload_masterlist'])->name('upload_masterlist');
 
 Route::get('/get_dlist_data', [DlistController::class, 'get_dlist_data'])->name('get_dlist_data');

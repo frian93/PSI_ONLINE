@@ -375,7 +375,7 @@
                 });
 
                 if (items.length === 0) {
-                    alert('Please enter at least one received quantity.');
+                    Swal.fire({ icon: 'warning', title: 'No quantities entered', text: 'Please enter at least one received quantity.' });
                     return;
                 }
 
@@ -387,11 +387,11 @@
                         items: items
                     },
                     success: function(res) {
-                        alert(res.message);
+                        Swal.fire({ icon: 'success', title: 'Saved', text: res.message });
                         loadTsDetails(); // reload the table with the saved values
                     },
                     error: function(xhr) {
-                        alert(xhr.responseJSON?.message ?? 'Something went wrong.');
+                        Swal.fire({ icon: 'error', title: 'Unable to save', text: xhr.responseJSON?.message ?? 'Something went wrong.' });
                     }
                 });
             });

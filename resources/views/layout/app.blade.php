@@ -373,7 +373,6 @@
 
 <body>
 
-
     <!-- <nav id="sidebar">
       <div class="sidebar-header">
         <span class="brand-text">PSI</span>
@@ -399,6 +398,7 @@
         </li>
       </ul>
     </nav> -->
+
     @include('component.sidebar')
     <div id="overlay"></div>
 
@@ -418,13 +418,100 @@
         </div>
     </div>
 
+    @include('component.mcode_picker')
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
         integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous">
     </script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
+    <script>
+        // Route browser and jQuery alert() calls through the app's shared SweetAlert2 styling.
+        window.alert = function(message) {
+            return Swal.fire({
+                icon: 'info',
+                text: String(message ?? ''),
+                confirmButtonText: 'OK'
+            });
+        };
+    </script>
+
 
     @yield('scripts')
+
+    <script>
+        (function() {
+            if (!window.jQuery) return;
+
+            let activeMcodeSelect = null;
+            let mcodeSearchTimer = null;
+            let mcodeSearchRequest = null;
+            const picker = document.getElementById('shared_mcode_picker');
+            const pickerModal = bootstrap.Modal.getOrCreateInstance(picker);
+
+            function loadMcodePicker(term) {
+                if (mcodeSearchRequest) mcodeSearchRequest.abort();
+                $('#shared_mcode_status').text('Loading items...');
+                mcodeSearchRequest = $.getJSON("{{ route('search_mcode_products') }}", { q: term })
+                    .done(function(response) {
+                        const $head = $('#shared_mcode_table thead tr').empty();
+                        const $body = $('#shared_mcode_table tbody').empty();
+                        const rowsFragment = document.createDocumentFragment();
+                        (response.columns || []).forEach(column => $('<th class="text-nowrap">').text(column.label).appendTo($head));
+                        (response.data || []).forEach(product => {
+                            const $row = $('<tr class="shared-mcode-option" role="button" tabindex="0" title="Click to select this item">').data('product', product);
+                            (response.columns || []).forEach(column => $('<td class="text-nowrap">').text(product[column.field] ?? '').appendTo($row));
+                            rowsFragment.appendChild($row[0]);
+                        });
+                        $body[0].appendChild(rowsFragment);
+                        $('#shared_mcode_status').text(response.data?.length
+                            ? response.data.length + ' item(s) shown. Refine the search to find a specific item.'
+                            : 'No items found.');
+                    })
+                    .fail(function(xhr, status) {
+                        if (status !== 'abort') $('#shared_mcode_status').text(xhr.responseJSON?.message || 'Could not load items.');
+                    });
+            }
+
+            $(document).on('select2:opening', '.mcode_select', function(event) {
+                event.preventDefault();
+                activeMcodeSelect = $(this);
+                $('#shared_mcode_search').val('');
+                pickerModal.show();
+            });
+
+            $('#shared_mcode_picker').on('shown.bs.modal', function() {
+                $('#shared_mcode_search').trigger('focus');
+                loadMcodePicker($('#shared_mcode_search').val().trim());
+            });
+
+            $('#shared_mcode_search').on('input', function() {
+                clearTimeout(mcodeSearchTimer);
+                const term = this.value.trim();
+                mcodeSearchTimer = setTimeout(() => loadMcodePicker(term), 250);
+            });
+
+            $('#shared_mcode_table').on('click keydown', '.shared-mcode-option', function(event) {
+                if (event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' ') return;
+                if (event.type === 'keydown') event.preventDefault();
+                if (activeMcodeSelect) {
+                    const product = $(this).data('product');
+                    const code = product.prod_c;
+                    product.id = code;
+                    product.text = code;
+                    product.model_name = product.prod_n;
+                    product.free_guide = product.free;
+                    product.srp = product.pc_pa;
+                    product.lc = product.pc_lc;
+                    product.wa = product.pc_wa;
+                    product.ap = product.pc_pd;
+                    activeMcodeSelect.append(new Option(code, code, true, true)).trigger('change');
+                    activeMcodeSelect.trigger({ type: 'select2:select', params: { data: product } });
+                }
+                pickerModal.hide();
+            });
+        })();
+    </script>
 
     @if (session('success'))
         <script>
@@ -556,4 +643,3 @@
 </body>
 
 </html>
-4

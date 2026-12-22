@@ -4,13 +4,87 @@ namespace App\Http\Controllers;
 
 use App\Models\BillPTMP;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
 class BillPTmpController extends Controller
 {
     public function show_billptmp_page()
     {
-        return view('lists.billp_tmp');
+        $columns = array_values(array_diff(
+            Schema::getColumnListing('billp_tmp'),
+            ['id', 'created_at', 'updated_at']
+        ));
+
+        return view('lists.billp_tmp', compact('columns'));
+    }
+
+    public function masterlist_data(Request $request)
+    {
+        $columns = array_values(array_diff(
+            Schema::getColumnListing('billp_tmp'),
+            ['id', 'created_at', 'updated_at']
+        ));
+        $total = BillPTMP::count();
+        $start = max(0, (int) $request->input('start', 0));
+        $length = min(100, max(1, (int) $request->input('length', 25)));
+        $query = BillPTMP::query();
+        $search = trim((string) $request->input('search.value', ''));
+
+        if ($search !== '') {
+            $query->where(function ($builder) use ($columns, $search) {
+                foreach ($columns as $column) {
+                    $builder->orWhere($column, 'like', '%' . $search . '%');
+                }
+            });
+        }
+
+        $filtered = (clone $query)->count();
+        $orderIndex = (int) $request->input('order.0.column', 0);
+        $orderColumn = $columns[$orderIndex] ?? null;
+        $orderDirection = strtolower((string) $request->input('order.0.dir', 'asc')) === 'desc'
+            ? 'desc'
+            : 'asc';
+
+        if ($orderColumn !== null) {
+            $query->orderBy($orderColumn, $orderDirection);
+        }
+
+        $rows = $query->select($columns)
+            ->offset($start)
+            ->limit($length)
+            ->get();
+
+        return response()->json([
+            'draw' => (int) $request->input('draw', 0),
+            'recordsTotal' => $total,
+            'recordsFiltered' => $filtered,
+            'data' => $rows,
+        ]);
+    }
+
+    public function search_mcode_products(Request $request)
+    {
+        $validated = $request->validate(['q' => 'nullable|string|max:100']);
+        $columns = BillPTMP::mcodePickerColumns();
+        $fields = array_values(array_unique(array_merge(
+            array_column($columns, 'field'),
+            ['serial']
+        )));
+        $term = trim($validated['q'] ?? '');
+        $products = BillPTMP::query()
+            ->when($term !== '', function ($query) use ($term) {
+                $query->where(function ($search) use ($term) {
+                    $search->where('prod_c', 'like', "%{$term}%")
+                        ->orWhere('prod_cn', 'like', "%{$term}%")
+                        ->orWhere('prod_n', 'like', "%{$term}%");
+                });
+            })
+            ->orderBy('prod_c')
+            ->limit(25)
+            ->get($fields);
+
+        return response()->json(['columns' => $columns, 'data' => $products]);
     }
 
     public function upload_masterlist(Request $request)
